@@ -108,6 +108,26 @@ path moved under your feet between checkpoints. If your repository prints only m
 need the per-target dump that contract rule 3 allows, **apply it before you generate this file** —
 otherwise the checksum describes code that never scored anything.
 
+### What scoring these benchmarks actually costs
+
+Measured, so you can tell a slow setup from an expensive job. The libraries are:
+
+| benchmark | targets | molecules scored |
+|---|---:|---:|
+| DUD-E | 102 | 1,433,536 |
+| DEKOIS 2.0 | 81 | 100,342 |
+| LIT-PCBA | 15 | 2,807,612 |
+
+One Uni-Mol-based evaluator in this study scored all of DUD-E in **0.53 GPU-hours on an RTX 3060**,
+which is **1.3 ms per molecule**. If your own rate is an order of magnitude worse than that, the
+problem is your setup and not the benchmark: profile one target before you spend a quota on all of
+them. The usual suspects are a `num_workers` that does not match the machine (eight workers on two
+vCPUs is slower than none), fp16 not actually being active, and a dataloader rebuilt per target.
+
+`num_workers` and batch size are execution knobs, not metrics; set them to suit your machine and
+record what you used. Anything that changes **what** is computed has to be proved harmless: re-score
+one target you have already done and show the per-target numbers unchanged.
+
 ### Verify your download now
 
 Your variants are built from the released training file, and the applier checks your copy against

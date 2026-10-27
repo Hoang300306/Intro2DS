@@ -103,7 +103,21 @@ Measured, so you can tell a slow setup from an expensive job. The libraries are:
 |---|---:|---:|
 | DUD-E | 102 | 1,433,536 |
 | DEKOIS 2.0 | 81 | 100,342 |
-| LIT-PCBA | 15 | 2,807,612 |
+| LIT-PCBA | 15 | 2,808,770 raw / 2,807,612 processed |
+
+The two LIT-PCBA figures are not a typo: the released SMILES files hold 10,033 actives and
+2,798,737 inactives, and one of the processed LMDB releases built from them holds 1,158 fewer
+molecules. Report which form you scored.
+
+**The upstream LIT-PCBA download is dead.** `drugdesign.unistra.fr/LIT-PCBA/Files/full_data.tgz`
+redirects to `lab.drugdesign.unistra.fr` and returns 404, as does the `LIT-PCBA_full.tar.gz` link on
+the group's current page — checked 2026-10-27. Scripts that fetch it without checking, which
+includes at least one upstream `download_pcba.sh`, print success and leave you an empty directory.
+We hold the original archive (`full_data.tgz`, 53,808,890 bytes, sha256
+`93467a5b2a51d303ae7a5e84aa66aae7f371e0502adb006d24aa68905b2b9a7d`, md5
+`46d7573a9cdbb0e62140433c565cee55`), fetched before the link broke; ask in your issue rather than
+looking for a re-host. Note that the processed LMDB copies circulating with the DrugCLIP-family
+releases are **not** interchangeable with it: a model that reads `actives.smi` cannot use them.
 
 One Uni-Mol-based evaluator in this study scored all of DUD-E in **0.53 GPU-hours on an RTX 3060**,
 which is **1.3 ms per molecule**. If your own rate is an order of magnitude worse than that, the

@@ -101,6 +101,13 @@ Measured, so you can tell a slow setup from an expensive job. The libraries are:
 | DEKOIS 2.0 | 81 | 100,342 |
 | LIT-PCBA | 15 | 2,808,770 raw / 2,807,612 processed |
 
+**LIT-PCBA's own split overlaps.** 120 lines in the `inactives.smi` files carry a SMILES that also
+appears in an `actives.smi` — ALDH1 alone goes from 7,168 active lines to 7,199 molecules an
+evaluator that labels by SMILES membership will call active. Whether your evaluator resolves those
+as active, inactive or duplicate depends on how it builds its label, so **put the count your own
+evaluator used in `n_actives`**, not the line count of the file, and say in `REPORT.md` which rule
+it applied. Do not deduplicate the benchmark.
+
 The two LIT-PCBA figures are not a typo: the released SMILES files hold 10,033 actives and
 2,798,737 inactives, and one of the processed LMDB releases built from them holds 1,158 fewer
 molecules. Report which form you scored.

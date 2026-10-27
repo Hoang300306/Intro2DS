@@ -68,7 +68,9 @@ Only the LB (ligand-based) training data is covered. If the paper's main results
 
 **Cost: `max_epochs: 500` with early stopping at `patience: 50`.** Report the per-epoch time and the epoch your B run actually stopped at. B and C may stop at different epochs; that is the model's own rule, so record it and do not override it.
 
-**Only EF@5% is computed.** `model.py` builds `VirtualScreeningMetrics(ef_fractions=[0.05])`, so leave `ef_0.005`, `ef_0.01` and `ef_0.02` empty and do not add cutoffs. BEDROC is at alpha 80.5. The metric class writes a per-target CSV itself, so `per_target.csv` needs no patch — point at the file it produces.
+**Which EF cutoffs you get depends on the path.** `model.py` builds `VirtualScreeningMetrics(ef_fractions=[0.05])` for the structure-based train and validation loops, but the **test** path and the ligand-based loops construct it with its defaults, which are `[0.005, 0.01, 0.05]`. So fill `ef_0.005`, `ef_0.01` and `ef_0.05` from the test run and leave only `ef_0.02` empty. BEDROC is at alpha 80.5. The metric class writes a per-target CSV itself when `save_per_target_csv` is on, so `per_target.csv` needs no patch to the evaluator — point at the file it produces. It carries no `n_actives` or `n_total`, though, and those are required: build them **outside the repository** from the benchmark `actives.txt` and `inactives.txt` and join on the protein column. Doing it that way leaves the evaluator untouched, which is worth more than the convenience of adding two columns inside it.
+
+**Process `SB_train_val` once and reuse it.** The variants touch only the LB corpus, so SB must be identical in B and in every C run — and `process_data.py` downloads PDB files from RCSB, which can return something different on a later day. Process it once, record the hashes of what it produced, and reuse that tree. Only the LB `processed/` tree is regenerated per arm, because only LB changes.
 
 The repository also ships agent command files under `.claude/`. If you use them, the evaluation path and the configs are still yours to keep fixed, and `code/frozen.sha256` is what will catch it if they are not.
 

@@ -114,3 +114,50 @@ print("-> a swapped molecule is caught, which the old count-only digest would ha
 
 shutil.rmtree(T2, ignore_errors=True)
 print("\nALL JSON_LABELS TESTS PASS")
+
+
+# --- the streaming path exists because a 64.4M-row table cannot be held on a 12 GiB machine.
+#     It is only trustworthy if it is the same number as the in-memory path, so assert that.
+print("\n--- 8. streaming and in-memory tables agree, for both operations")
+T3 = pathlib.Path(tempfile.mkdtemp(prefix="apply_variant_test_stream_"))
+rows3 = [(str(i), f"P{i % 7}") for i in range(500)]
+src3 = T3 / "in.tsv"
+src3.write_text("ligand\taa_seq\n" + "".join(f"{a}\t{b}\n" for a, b in rows3))
+drop_vals = [3, 17, 42, 99]
+kept_v = [r for r in rows3 if int(r[0]) not in drop_vals]
+drop_idx = [1, 5, 9, 200, 499]
+kept_i = [r for n, r in enumerate(rows3) if n not in drop_idx]
+
+for label, spec_extra, kept in (
+    ("drop_column_values", {"operation": "drop_column_values", "column": "ligand",
+                            "values": drop_vals}, kept_v),
+    ("drop_indices", {"operation": "drop_indices", "indices": drop_idx}, kept_i),
+):
+    spec = {"variant_id": f"t_{label}", "format": "tsv", "separator": "\t",
+            "source": {"file": "in.tsv", "n_records": len(rows3),
+                       "content_digest": m.content_digest_records(rows3)},
+            "expected_output": {"n_records": len(kept),
+                                "content_digest": m.content_digest_records(kept)}, **spec_extra}
+    sp4 = T3 / f"{label}.json.gz"
+    sp4.write_bytes(gzip.compress(json.dumps(spec).encode()))
+    out = {}
+    for mode in ("no", "yes"):
+        o = T3 / f"{label}.{mode}.tsv"
+        rc, log = run([str(sp4), str(src3), str(o), "--stream", mode])
+        assert rc == 0 and "VERIFIED" in log, (mode, log)
+        dig = [w for w in log.split() if len(w) == 64][-1]
+        out[mode] = (o.read_text(), dig)
+    assert out["no"][1] == out["yes"][1], f"{label}: digests differ between paths"
+    assert out["no"][0] == out["yes"][0], f"{label}: output files differ between paths"
+    assert len(out["no"][0].splitlines()) == len(kept) + 1
+    print(f"[{label}] both paths agree, digest {out['no'][1][:16]}, {len(kept)} rows kept")
+
+print("\n--- 9. streaming still refuses the wrong file")
+bad = T3 / "bad.tsv"
+bad.write_text("ligand\taa_seq\n" + "".join(f"{a}\t{b}\n" for a, b in rows3[:-1]))
+rc, log = run([str(T3 / "drop_indices.json.gz"), str(bad), str(T3 / "never.tsv"), "--stream", "yes"])
+assert rc == 2 and "499 rows, the spec expects 500" in log, log
+assert not (T3 / "never.tsv").exists()
+print("-> a short file is caught before anything is written")
+shutil.rmtree(T3, ignore_errors=True)
+print("\nALL STREAMING TESTS PASS")

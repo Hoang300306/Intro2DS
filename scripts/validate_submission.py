@@ -265,6 +265,16 @@ def validate(sub: pathlib.Path) -> Problems:
                               "others are reported, not gated")
                 for r in res:
                     ref = r.get("published_reference") or {}
+                    if ref.get("unpublished"):
+                        # the paper reports nothing for this benchmark: a real result with no
+                        # reference, which is not the same as a failure to reproduce
+                        if len(ref["unpublished"].split()) < 6:
+                            pr.add(s, f"{r.get('benchmark')}: published_reference.unpublished "
+                                      "needs to say which tables you checked")
+                        if ref.get("gate"):
+                            pr.add(s, f"{r.get('benchmark')}: an unpublished benchmark cannot be "
+                                      "the gated one -- gate on a benchmark the paper reports")
+                        continue
                     if ref.get("blocked"):
                         # no published number is reachable from published artifacts: the gate is
                         # satisfied by saying so, which is itself a result worth recording

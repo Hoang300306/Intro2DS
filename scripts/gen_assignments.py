@@ -697,6 +697,14 @@ missing artifact from a third-party source and compare that to the paper: a numb
 benchmark is not a reproduction, and presenting it as one would be worse than reporting nothing.
 Open an issue first either way.
 
+**If the paper reports nothing for a benchmark you scored** — which happens, since we ask for
+benchmarks a paper does not always cover — say so in `published_reference.unpublished`, naming the
+tables you checked. That entry keeps its metrics and its `per_target.csv` and needs no gap. Never
+attribute another method's number to this one, and do not gate on it.
+
+**`results` is for benchmarks you scored.** A benchmark you could not run at all does not belong
+there as an empty entry; it belongs in `REPORT.md`, said plainly, with what was missing.
+
 Deliver `summary.json`, `per_target.csv` and `log.txt`.
 
 `per_target.csv` has one row per benchmark target and is **not optional** (contract rule 3).

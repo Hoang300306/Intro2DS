@@ -247,7 +247,11 @@
               },
               "blocked": {
                 "type": "string",
-                "description": "set only when no published number is reachable from published artifacts -- say which artifact is missing and where you looked. The gated entry then passes on this explanation instead of on relative_gap_pct, and relative_gap_pct is not required. Never use this because your number came out wrong."
+                "description": "set when the paper reports a number for this benchmark but no published artifact can reach it -- say which artifact is missing and where you looked. On the gated entry the gate then passes on this explanation instead of on relative_gap_pct. Never use this because your number came out wrong. For a benchmark the paper never reported, use `unpublished`."
+              },
+              "unpublished": {
+                "type": "string",
+                "description": "set when the paper reports no number for this benchmark at all -- say where you looked (which tables you checked). The entry then needs no relative_gap_pct and cannot be the gated one. Do not use this for a number you could not find quickly, and never attribute another method's number to this one."
               }
             },
             "required": [

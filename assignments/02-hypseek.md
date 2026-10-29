@@ -80,6 +80,8 @@ The evaluation prints per-target lines — `[DUD-E] <target> AUC=... BEDROC=... 
 
 The global batch is 96: four GPUs × `batch_size=24` × `update_freq=1`. If you have fewer GPUs, keep the product at 96 by raising `--update-freq` rather than training on fewer GPUs, which would change the contrastive batch.
 
+**Uni-Core is unpinned by the README. Use `ace6fae1c8479a9751f2bb1e1d6e4047427bc134`**, the revision 03-causalbind recorded in its A1, so that the models in this family share one. Say whether you built it with `--enable-cuda-ext`: the fused kernels change speed rather than arithmetic, but the answer must be the same at A2, B and C. If you have already built a different revision, do not rebuild on my account -- record which one, and we will decide whether it matters.
+
 ---
 
 # Checkpoint A — environment, reproduction, smoke train

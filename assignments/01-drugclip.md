@@ -60,6 +60,8 @@ For the same reason, make sure `./data/DUD-E/raw/all/` and `./data/lit_pcba/` co
 
 The epoch budget is real: `epoch=200` with `--patience 2000`, so patience never fires and 200 epochs is what it will do. The global batch is 48 — `batch_size=48`, one GPU, `update_freq=1`. Keep it the same at B and C.
 
+**Uni-Core is unpinned by the README. Use `ace6fae1c8479a9751f2bb1e1d6e4047427bc134`**, the revision 03-causalbind recorded in its A1, so that the models in this family share one. Say whether you built it with `--enable-cuda-ext`: the fused kernels change speed rather than arithmetic, but the answer must be the same at A2, B and C. If you have already built a different revision, do not rebuild on my account -- record which one, and we will decide whether it matters.
+
 ---
 
 # Checkpoint A — environment, reproduction, smoke train

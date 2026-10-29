@@ -338,7 +338,7 @@ M = [
    artifacts="Training data and checkpoints are on Google Drive, linked from the README. The "
              "training archives are `train_with_hardneg_by_random.7z` and "
              "`train_with_hardneg_by_unimol.7z`, each containing one LMDB.",
-   benchmarks="DUD-E, LIT-PCBA and FEP+",
+   benchmarks="DUD-E and LIT-PCBA",
    replaces="the LMDB inside whichever training archive you use — "
             "`train_with_hardneg_by_random.lmdb` or `train_with_hardneg_by_unimol.lmdb`",
    variants=["bindclip_random_ligandish", "bindclip_random_ligandish_matched",
@@ -352,7 +352,27 @@ M = [
             "wrong archive is rejected rather than silently filtered. The variants were produced "
             "from those exact files and preserve every field untouched.",
    frozen="the evaluation script and its metric functions",
-   notes="**The README says this model uses the same training split as a predecessor, but the file "
+   notes="**FEP+ is out of scope, and this is why.** An earlier version of this sheet asked for "
+         "it. At the pinned commit the repository has 81 tracked files and none of them mentions "
+         "FEP or Kendall, and `unimol/test.py` dispatches exactly two benchmarks: `DUDE` "
+         "(line 61) and `PCBA` (line 64). There is no evaluator to run, so score DUD-E and "
+         "LIT-PCBA, and say in `REPORT.md` that FEP+ was dropped, what you checked and where. "
+         "Do not rebuild the evaluator from the paper: a number from an evaluator you wrote is "
+         "not a reproduction of theirs. `unimol/test_ood.py` exists and calls `task.test_case`; "
+         "leave it alone unless the paper reports a number it produces.\n\n"
+         "**The BEDROC alpha is hard-coded, and the paper disagrees with it.** `cal_metrics` "
+         "takes an `alpha` argument, documents it as 'the degree of early retrieval emphasis', "
+         "and then ignores it: line 123 is `CalcBEDROC(scores, 1, 80.5)`. All three callers "
+         "pass 80.5, so nothing misbehaves today, but a reader who passes 85 gets 80.5 without "
+         "a word. Keep 80.5, record `bedroc_alpha: 80.5`, and **do not gate on BEDROC** -- gate "
+         "on a metric whose definition is not in dispute. Then recompute BEDROC at 85 from the "
+         "scores you already have, offline, and report both: that answers the paper-versus-code "
+         "question with a number instead of an argument.\n\n"
+         "**Uni-Core is unpinned by the README. Use "
+         "`ace6fae1c8479a9751f2bb1e1d6e4047427bc134`**, the commit 03-causalbind recorded, so "
+         "that the models in this family share one revision. Say whether you built it with "
+         "`--enable-cuda-ext`, and use the same answer at A2, B and C.\n\n"
+         "**The README says this model uses the same training split as a predecessor, but the file "
          "is not the same file** — each record additionally carries a binding pose and a negative "
          "molecule. Do not substitute another repository's LMDB; use the variants built for yours.\n\n"
          "There are **two** released training versions (random and UniMol hard negatives) and we "
@@ -814,9 +834,24 @@ with its source. An honest `Problems` section.
 Not a flattering number.
 """
 
+# Uni-Core is installed from a README that pins no revision, in five of these models. Left alone,
+# each person gets whatever the default branch holds that day, and a difference between two models
+# could be a difference between two Uni-Cores. 03-causalbind's A1 recorded the first one used, so
+# that is the pin. 05-bindclip already carries the same text in its own notes.
+UNICORE_FAMILY = ("01-drugclip", "02-hypseek", "03-causalbind", "05-bindclip", "06-drughash")
+UNICORE_NOTE = (
+    "**Uni-Core is unpinned by the README. Use "
+    "`ace6fae1c8479a9751f2bb1e1d6e4047427bc134`**, the revision 03-causalbind recorded in its A1, "
+    "so that the models in this family share one. Say whether you built it with "
+    "`--enable-cuda-ext`: the fused kernels change speed rather than arithmetic, but the answer "
+    "must be the same at A2, B and C. If you have already built a different revision, do not "
+    "rebuild on my account -- record which one, and we will decide whether it matters.")
+
 out = ROOT / "assignments"
 out.mkdir(exist_ok=True)
 for m in M:
+    if m["id"] in UNICORE_FAMILY and "ace6fae1" not in m["notes"]:
+        m["notes"] += "\n\n" + UNICORE_NOTE
     vl = "\n".join(f"- `{v}`" for v in m["variants"])
     (out / f"{m['id']}.md").write_text(TPL.format(
         variantlist=vl, variantcmds=variant_commands(m["id"], m["variants"]), **m))

@@ -60,6 +60,8 @@ The `Expected Layout` section of `DATA.md` lists `data/train_label_blend_seq_ful
 
 **If you do not have four 80 GB GPUs**, keep the global batch at 96: it is `N_GPU` × `--batch-size` × `--update-freq`, which the released configuration sets to 4 × 24 × 1. Lower the per-GPU batch and raise `--update-freq` to compensate. Do not just train on fewer GPUs — that changes the contrastive batch, which changes the model.
 
+**Uni-Core is unpinned by the README. Use `ace6fae1c8479a9751f2bb1e1d6e4047427bc134`**, the revision 03-causalbind recorded in its A1, so that the models in this family share one. Say whether you built it with `--enable-cuda-ext`: the fused kernels change speed rather than arithmetic, but the answer must be the same at A2, B and C. If you have already built a different revision, do not rebuild on my account -- record which one, and we will decide whether it matters.
+
 ---
 
 # Checkpoint A — environment, reproduction, smoke train

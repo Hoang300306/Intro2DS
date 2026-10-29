@@ -4,7 +4,7 @@
 |---|---|
 | **Model** | BindCLIP (KDD 2026) |
 | **Upstream repository** | https://github.com/anjie-qiao/BindCLIP |
-| **Benchmarks** | DUD-E, LIT-PCBA and FEP+ |
+| **Benchmarks** | DUD-E and LIT-PCBA |
 | **Your directory** | `submissions/05-bindclip/` |
 | **Your branch** | `sub/05-bindclip` |
 
@@ -45,6 +45,12 @@ Training data and checkpoints are on Google Drive, linked from the README. The t
 We hold both released archives and confirmed each LMDB has 66,164 records carrying `smi`, `pocket`, `docked_coordinates` and `scaffold_fp`. **The two differ in their negative-molecule fields**, so check against the right list: the random archive has 15 fields with `decoy_smi`, `decoy_mol`, `decoy_atoms`, `decoy_coordinates` and `decoy_scaffold_fp`; the UniMol archive has 16, named `hard_decoy_*` and carrying an extra `hard_is_random`. The applier checks the field names before it writes, so the wrong archive is rejected rather than silently filtered. The variants were produced from those exact files and preserve every field untouched.
 
 ## Notes specific to this model
+
+**FEP+ is out of scope, and this is why.** An earlier version of this sheet asked for it. At the pinned commit the repository has 81 tracked files and none of them mentions FEP or Kendall, and `unimol/test.py` dispatches exactly two benchmarks: `DUDE` (line 61) and `PCBA` (line 64). There is no evaluator to run, so score DUD-E and LIT-PCBA, and say in `REPORT.md` that FEP+ was dropped, what you checked and where. Do not rebuild the evaluator from the paper: a number from an evaluator you wrote is not a reproduction of theirs. `unimol/test_ood.py` exists and calls `task.test_case`; leave it alone unless the paper reports a number it produces.
+
+**The BEDROC alpha is hard-coded, and the paper disagrees with it.** `cal_metrics` takes an `alpha` argument, documents it as 'the degree of early retrieval emphasis', and then ignores it: line 123 is `CalcBEDROC(scores, 1, 80.5)`. All three callers pass 80.5, so nothing misbehaves today, but a reader who passes 85 gets 80.5 without a word. Keep 80.5, record `bedroc_alpha: 80.5`, and **do not gate on BEDROC** -- gate on a metric whose definition is not in dispute. Then recompute BEDROC at 85 from the scores you already have, offline, and report both: that answers the paper-versus-code question with a number instead of an argument.
+
+**Uni-Core is unpinned by the README. Use `ace6fae1c8479a9751f2bb1e1d6e4047427bc134`**, the commit 03-causalbind recorded, so that the models in this family share one revision. Say whether you built it with `--enable-cuda-ext`, and use the same answer at A2, B and C.
 
 **The README says this model uses the same training split as a predecessor, but the file is not the same file** — each record additionally carries a binding pose and a negative molecule. Do not substitute another repository's LMDB; use the variants built for yours.
 

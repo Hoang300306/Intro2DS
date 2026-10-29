@@ -60,6 +60,8 @@ One released checkpoint, `checkpoint_best.pt` under `savedir_drughash/`, and the
 
 The evaluation inherits `test_dude`, which prints only the macro means, so `per_target.csv` needs the print-only patch described under A2. The benchmark data and the Uni-Mol pretrained weights come from the predecessor's release — if another Uni-Mol model is already set up on this machine, one copy of those is enough. The global batch is 48; keep it the same at B and C.
 
+**Uni-Core is unpinned by the README. Use `ace6fae1c8479a9751f2bb1e1d6e4047427bc134`**, the revision 03-causalbind recorded in its A1, so that the models in this family share one. Say whether you built it with `--enable-cuda-ext`: the fused kernels change speed rather than arithmetic, but the answer must be the same at A2, B and C. If you have already built a different revision, do not rebuild on my account -- record which one, and we will decide whether it matters.
+
 ---
 
 # Checkpoint A — environment, reproduction, smoke train

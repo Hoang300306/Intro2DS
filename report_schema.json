@@ -251,7 +251,7 @@
               },
               "unpublished": {
                 "type": "string",
-                "description": "set when the paper reports no number for this benchmark at all -- say where you looked (which tables you checked). The entry then needs no relative_gap_pct and cannot be the gated one. Do not use this for a number you could not find quickly, and never attribute another method's number to this one."
+                "description": "set when the paper reports no number for this benchmark at all -- say where you looked (which tables you checked). `metric` and `value` are then not required, since there is none to state, the entry needs no relative_gap_pct, and it cannot be the gated one. Do not use this for a number you could not find quickly, and never attribute another method's number to this one."
               }
             },
             "required": [

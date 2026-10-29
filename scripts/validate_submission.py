@@ -63,7 +63,14 @@ def check_required(obj, schema, where, pr: Problems, path="") -> None:
     if t == "object":
         if not isinstance(obj, dict):
             pr.add(where, f"{path or 'root'} should be an object"); return
-        for k in schema.get("required", []):
+        req = schema.get("required", [])
+        if path.endswith("published_reference") and obj.get("unpublished"):
+            # The paper reports nothing for this benchmark, so there is no metric or value to state:
+            # `unpublished` stands in their place, and `source` -- the table the paper's number
+            # comes from -- does not exist either. That it must say where you looked, and may not be
+            # the gated entry, is checked with the other published_reference rules below.
+            req = [k for k in req if k not in ("metric", "value", "source")]
+        for k in req:
             if k not in obj:
                 pr.add(where, f"missing required field `{(path + '.' + k).lstrip('.')}`")
         props = schema.get("properties", {})

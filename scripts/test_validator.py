@@ -207,6 +207,10 @@ def a2u(extra_ref):
 
 rc, out = a2u({"unpublished": "Table 1 reports DUD-E and LIT-PCBA only; checked Tables 1-4 "
                               "and the appendix"})
+# Not just the absence of one message: asserting on selected message text is what let the schema go
+# on requiring metric and value inside an entry that by definition has neither. The fixture is
+# minimal on purpose, so the assertion is that nothing at all is reported against this entry.
+assert "published_reference" not in out, out
 assert "relative_gap_pct is" not in out, out
 assert "unpublished needs to say" not in out, out
 print("-> a scored benchmark with no published number is accepted, with its metrics kept")

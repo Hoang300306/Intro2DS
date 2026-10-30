@@ -41,6 +41,19 @@ Read these three, in order, before you touch a GPU:
 2. [`CONTRACT.md`](CONTRACT.md) — the rules; short, and every one exists because breaking it has cost time
 3. [`report_schema.json`](report_schema.json) — the shape of each `summary.json`
 
+## If you cannot run it yourself
+
+Several of you do not have the hardware for your own training, or even your own evaluation. There is
+one machine here and one operator, and runs on it go through a queue, one at a time.
+
+The way you get a run on it is a **run package**: read [`RUNPACK.md`](RUNPACK.md). It is the
+difference between a run that executes unattended and comes back as evidence, and a run that stops at
+minute 50 on a path that was never yours. Two packages have worked; the rules are what they had in
+common and what broke anyway.
+
+Do not wait for the queue to start writing one. The package is mostly the work you would do anyway to
+re-run your own experiment in three months.
+
 ## Questions, problems, and timing
 
 **Open a GitHub issue in this repository.** That is the channel — not DM, not email — so that an

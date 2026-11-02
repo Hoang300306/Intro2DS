@@ -22,6 +22,8 @@ Requires: Python 3.9+, and the `lmdb` package for LMDB specs (which the model al
 from __future__ import annotations
 
 import argparse
+import array
+import subprocess
 import csv
 import gzip
 import hashlib
@@ -58,6 +60,7 @@ def die(msg: str) -> "None":
 
 
 CHECK_ONLY = False
+FORCE_STREAM = None
 
 
 def source_verified(msg: str) -> None:
@@ -206,48 +209,126 @@ def do_json_labels(spec: dict, src: pathlib.Path, dst: pathlib.Path) -> None:
 
 
 # ---------------------------------------------------------------- tsv / csv
-def do_table(spec: dict, src: pathlib.Path, dst: pathlib.Path) -> None:
-    sep = "\t" if spec.get("separator", "\t") == "\t" else ","
+STREAM_OVER_BYTES = 128 * 1024 * 1024
+
+
+def _rows(src: pathlib.Path, sep: str):
+    """Every data row, as tuples, one pass, nothing retained."""
     with open(src, newline="") as f:
         rd = csv.reader(f, delimiter=sep)
-        header = next(rd)
-        rows = [tuple(r) for r in rd]
-    if len(rows) > 5_000_000:
-        print(f"note: {len(rows):,} rows held in memory; this needs several GB of RAM and some "
-              "minutes. If it is killed, say so in an issue rather than trimming the file.",
-              flush=True)
-    exp = spec["source"]
-    if len(rows) != exp["n_records"]:
-        die(f"your file has {len(rows):,} rows, the spec expects {exp['n_records']:,}")
-    got = content_digest_records(rows)
-    if got != exp["content_digest"]:
-        die(f"source content digest mismatch\n  expected {exp['content_digest']}\n  got      {got}")
-    source_verified(f"{len(rows):,} rows, digest {got}")
+        next(rd)
+        for r in rd:
+            yield tuple(r)
 
-    if spec["operation"] == "drop_column_values":
+
+def _stream_digest(rows, tag: str, tmpdir: pathlib.Path) -> tuple:
+    """content_digest_records for a table too large to hold, plus the row count.
+
+    The digest is order-independent because the in-memory version sorts; here the serialised
+    records are sorted on disk instead. The two agree: the separator \x1f sorts below every
+    printable byte, so byte order over the serialised form is the same order Python puts the
+    tuples in. Checked against the in-memory path on the real 64.4-million-row table, not
+    argued from the property alone.
+    """
+    tmpdir.mkdir(parents=True, exist_ok=True)
+    ser = tmpdir / f"{tag}.ser"
+    n = 0
+    with open(ser, "w") as f:
+        for r in rows:
+            f.write("\x1f".join("" if x is None else str(x) for x in r) + "\x1e\n")
+            n += 1
+    srt = tmpdir / f"{tag}.sorted"
+    try:
+        subprocess.run(["sort", "-T", str(tmpdir), "-o", str(srt), str(ser)],
+                       check=True, env=dict(os.environ, LC_ALL="C"))
+    except (OSError, subprocess.CalledProcessError) as e:
+        ser.unlink(missing_ok=True)
+        die(f"the external `sort` needed for the streaming path failed: {e}\n"
+            f"It sorts about the size of your input again under {tmpdir}; set TMPDIR to somewhere "
+            "with room, or run on a machine with enough memory for the in-memory path.")
+    h = hashlib.sha256()
+    with open(srt) as f:
+        for line in f:
+            h.update(line[:-1].encode())
+    ser.unlink(missing_ok=True)
+    srt.unlink(missing_ok=True)
+    return n, h.hexdigest()
+
+
+def _keeper(spec: dict, header: list):
+    """A predicate over (row_index, row), so a selection can be applied in one pass."""
+    op = spec["operation"]
+    if op == "drop_column_values":
         col = spec["column"]
         if col not in header:
             die(f"the spec selects rows by the column {col!r}, which this file's header does not "
                 f"have (it has: {', '.join(header)}). This is the wrong source file for the spec.")
         ci = header.index(col)
         drop = {str(v) for v in spec["values"]}
-        keep = [i for i, r in enumerate(rows) if r[ci] not in drop]
+        return lambda i, r: r[ci] not in drop
+    if op in ("drop_indices", "keep_indices"):
+        # the indices arrive sorted and the file is read in order, so a pointer walk costs one
+        # array instead of a set: 3 million of them is 24 MB this way and ten times that as a set
+        idx = array.array("q", sorted(spec["indices"]))
+        pos = [0]
+        want_in = op == "keep_indices"
+
+        def hit(i, r):
+            while pos[0] < len(idx) and idx[pos[0]] < i:
+                pos[0] += 1
+            inside = pos[0] < len(idx) and idx[pos[0]] == i
+            return inside if want_in else not inside
+        return hit
+    die(f"unsupported operation {op!r} for a table")
+
+
+def do_table(spec: dict, src: pathlib.Path, dst: pathlib.Path) -> None:
+    sep = "\t" if spec.get("separator", "\t") == "\t" else ","
+    with open(src, newline="") as f:
+        header = next(csv.reader(f, delimiter=sep))
+    exp, want = spec["source"], spec["expected_output"]
+    size = src.stat().st_size
+    stream = FORCE_STREAM if FORCE_STREAM is not None else size > STREAM_OVER_BYTES
+    tmpdir = pathlib.Path(os.environ.get("TMPDIR") or dst.parent) / ".apply_variant_tmp"
+
+    if not stream:
+        rows = list(_rows(src, sep))
+        n, got = len(rows), content_digest_records(rows)
     else:
-        keep = selected(spec, len(rows))
+        print(f"{size/2**20:,.0f} MiB table: streaming, and sorting the digest on disk under "
+              f"{tmpdir} rather than holding {exp['n_records']:,} rows in memory. Set TMPDIR to "
+              "move that elsewhere.", flush=True)
+        n, got = _stream_digest(_rows(src, sep), "src", tmpdir)
+    if n != exp["n_records"]:
+        die(f"your file has {n:,} rows, the spec expects {exp['n_records']:,}")
+    if got != exp["content_digest"]:
+        die(f"source content digest mismatch\n  expected {exp['content_digest']}\n  got      {got}")
+    source_verified(f"{n:,} rows, digest {got}")
+
+    keep = _keeper(spec, header)
     dst.parent.mkdir(parents=True, exist_ok=True)
     _CLEANUP.append(dst)
+    n_out = 0
     with open(dst, "w", newline="") as f:
         w = csv.writer(f, delimiter=sep)
         w.writerow(header)
-        for i in keep:
-            w.writerow(rows[i])
-    out_dig = content_digest_records([rows[i] for i in keep])
-    want = spec["expected_output"]
-    if len(keep) != want["n_records"] or out_dig != want["content_digest"]:
-        die(f"output mismatch\n  rows   {len(keep):,} vs {want['n_records']:,}"
+        if not stream:
+            kept = [r for i, r in enumerate(rows) if keep(i, r)]
+            w.writerows(kept)
+            n_out, out_dig = len(kept), content_digest_records(kept)
+        else:
+            def kept_rows():
+                nonlocal n_out
+                for i, r in enumerate(_rows(src, sep)):
+                    if keep(i, r):
+                        w.writerow(r)
+                        n_out += 1
+                        yield r
+            _, out_dig = _stream_digest(kept_rows(), "out", tmpdir)
+    if n_out != want["n_records"] or out_dig != want["content_digest"]:
+        die(f"output mismatch\n  rows   {n_out:,} vs {want['n_records']:,}"
             f"\n  digest {out_dig}\n         {want['content_digest']}")
-    print(f"wrote {dst}  {len(keep):,} rows  digest {out_dig}  VERIFIED", flush=True)
-
+    print(f"wrote {dst}  {n_out:,} rows  digest {out_dig}  VERIFIED", flush=True)
 
 
 def _lines_digest(lines) -> str:
@@ -331,11 +412,16 @@ def main() -> int:
     ap.add_argument("src")
     ap.add_argument("dst", nargs="?",
                     help="omit together with --check-source to verify the input only")
+    ap.add_argument("--stream", choices=("auto", "yes", "no"), default="auto",
+                    help="hold the table in memory or sort its digest on disk; auto streams a "
+                         "table over 128 MiB, which is what a 12 GiB machine needs for the "
+                         "largest corpus here")
     ap.add_argument("--check-source", action="store_true",
                     help="verify your released file against the spec and exit without writing")
     a = ap.parse_args()
-    global CHECK_ONLY
+    global CHECK_ONLY, FORCE_STREAM
     CHECK_ONLY = a.check_source
+    FORCE_STREAM = {"auto": None, "yes": True, "no": False}[a.stream]
     if not CHECK_ONLY and a.dst is None:
         die("give an output path, or pass --check-source to only verify the input")
     spec = load_spec(pathlib.Path(a.spec))

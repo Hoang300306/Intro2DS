@@ -63,7 +63,14 @@ def check_required(obj, schema, where, pr: Problems, path="") -> None:
     if t == "object":
         if not isinstance(obj, dict):
             pr.add(where, f"{path or 'root'} should be an object"); return
-        for k in schema.get("required", []):
+        req = schema.get("required", [])
+        if path.endswith("published_reference") and obj.get("unpublished"):
+            # The paper reports nothing for this benchmark, so there is no metric or value to state:
+            # `unpublished` stands in their place, and `source` -- the table the paper's number
+            # comes from -- does not exist either. That it must say where you looked, and may not be
+            # the gated entry, is checked with the other published_reference rules below.
+            req = [k for k in req if k not in ("metric", "value", "source")]
+        for k in req:
             if k not in obj:
                 pr.add(where, f"missing required field `{(path + '.' + k).lstrip('.')}`")
         props = schema.get("properties", {})
@@ -265,6 +272,16 @@ def validate(sub: pathlib.Path) -> Problems:
                               "others are reported, not gated")
                 for r in res:
                     ref = r.get("published_reference") or {}
+                    if ref.get("unpublished"):
+                        # the paper reports nothing for this benchmark: a real result with no
+                        # reference, which is not the same as a failure to reproduce
+                        if len(ref["unpublished"].split()) < 6:
+                            pr.add(s, f"{r.get('benchmark')}: published_reference.unpublished "
+                                      "needs to say which tables you checked")
+                        if ref.get("gate"):
+                            pr.add(s, f"{r.get('benchmark')}: an unpublished benchmark cannot be "
+                                      "the gated one -- gate on a benchmark the paper reports")
+                        continue
                     if ref.get("blocked"):
                         # no published number is reachable from published artifacts: the gate is
                         # satisfied by saying so, which is itself a result worth recording

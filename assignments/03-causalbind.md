@@ -60,6 +60,8 @@ The `Expected Layout` section of `DATA.md` lists `data/train_label_blend_seq_ful
 
 **If you do not have four 80 GB GPUs**, keep the global batch at 96: it is `N_GPU` × `--batch-size` × `--update-freq`, which the released configuration sets to 4 × 24 × 1. Lower the per-GPU batch and raise `--update-freq` to compensate. Do not just train on fewer GPUs — that changes the contrastive batch, which changes the model.
 
+**Uni-Core is unpinned by the README. Use `ace6fae1c8479a9751f2bb1e1d6e4047427bc134`**, the revision 03-causalbind recorded in its A1, so that the models in this family share one. Say whether you built it with `--enable-cuda-ext`: the fused kernels change speed rather than arithmetic, but the answer must be the same at A2, B and C. If you have already built a different revision, do not rebuild on my account -- record which one, and we will decide whether it matters.
+
 ---
 
 # Checkpoint A — environment, reproduction, smoke train
@@ -90,6 +92,47 @@ benchmarks. For this repository that means the test task and its metric computat
 path moved under your feet between checkpoints. If your repository prints only macro means and you
 need the per-target dump that contract rule 3 allows, **apply it before you generate this file** —
 otherwise the checksum describes code that never scored anything.
+
+### What scoring these benchmarks actually costs
+
+Measured, so you can tell a slow setup from an expensive job. The libraries are:
+
+| benchmark | targets | molecules scored |
+|---|---:|---:|
+| DUD-E | 102 | 1,433,536 |
+| DEKOIS 2.0 | 81 | 100,342 |
+| LIT-PCBA | 15 | 2,808,770 raw / 2,807,612 processed |
+
+**LIT-PCBA's own split overlaps.** 120 lines in the `inactives.smi` files carry a SMILES that also
+appears in an `actives.smi` — ALDH1 alone goes from 7,168 active lines to 7,199 molecules an
+evaluator that labels by SMILES membership will call active. Whether your evaluator resolves those
+as active, inactive or duplicate depends on how it builds its label, so **put the count your own
+evaluator used in `n_actives`**, not the line count of the file, and say in `REPORT.md` which rule
+it applied. Do not deduplicate the benchmark.
+
+The two LIT-PCBA figures are not a typo: the released SMILES files hold 10,033 actives and
+2,798,737 inactives, and one of the processed LMDB releases built from them holds 1,158 fewer
+molecules. Report which form you scored.
+
+**The upstream LIT-PCBA download is dead.** `drugdesign.unistra.fr/LIT-PCBA/Files/full_data.tgz`
+redirects to `lab.drugdesign.unistra.fr` and returns 404, as does the `LIT-PCBA_full.tar.gz` link on
+the group's current page — checked 2026-10-27. Scripts that fetch it without checking, which
+includes at least one upstream `download_pcba.sh`, print success and leave you an empty directory.
+We hold the original archive (`full_data.tgz`, 53,808,890 bytes, sha256
+`93467a5b2a51d303ae7a5e84aa66aae7f371e0502adb006d24aa68905b2b9a7d`, md5
+`46d7573a9cdbb0e62140433c565cee55`), fetched before the link broke; ask in your issue rather than
+looking for a re-host. Note that the processed LMDB copies circulating with the DrugCLIP-family
+releases are **not** interchangeable with it: a model that reads `actives.smi` cannot use them.
+
+One Uni-Mol-based evaluator in this study scored all of DUD-E in **0.53 GPU-hours on an RTX 3060**,
+which is **1.3 ms per molecule**. If your own rate is an order of magnitude worse than that, the
+problem is your setup and not the benchmark: profile one target before you spend a quota on all of
+them. The usual suspects are a `num_workers` that does not match the machine (eight workers on two
+vCPUs is slower than none), fp16 not actually being active, and a dataloader rebuilt per target.
+
+`num_workers` and batch size are execution knobs, not metrics; set them to suit your machine and
+record what you used. Anything that changes **what** is computed has to be proved harmless: re-score
+one target you have already done and show the per-target numbers unchanged.
 
 ### Verify your download now
 
@@ -141,6 +184,14 @@ looked. That entry then passes on the explanation instead of on a gap. Do not re
 missing artifact from a third-party source and compare that to the paper: a number from a rebuilt
 benchmark is not a reproduction, and presenting it as one would be worse than reporting nothing.
 Open an issue first either way.
+
+**If the paper reports nothing for a benchmark you scored** — which happens, since we ask for
+benchmarks a paper does not always cover — say so in `published_reference.unpublished`, naming the
+tables you checked. That entry keeps its metrics and its `per_target.csv` and needs no gap. Never
+attribute another method's number to this one, and do not gate on it.
+
+**`results` is for benchmarks you scored.** A benchmark you could not run at all does not belong
+there as an empty entry; it belongs in `REPORT.md`, said plainly, with what was missing.
 
 Deliver `summary.json`, `per_target.csv` and `log.txt`.
 

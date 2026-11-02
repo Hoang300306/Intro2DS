@@ -182,3 +182,46 @@ assert "usable lines" in out, out
 print("-> and a listing too thin to describe an evaluation path is caught")
 shutil.rmtree(S, ignore_errors=True)
 print("\nALL FROZEN-LISTING TESTS PASS")
+
+
+print("\n" + "=" * 70, "\nCASE 6: a benchmark the paper never reported\n", "=" * 70)
+fresh()
+csv6 = hdr2 + "\n" + "\n".join(f"t{i},5,100,0.8,0.5,1,2,3,4" for i in range(81)) + "\n"
+for st in ("A1_env", "A3_smoke"):
+    (S / st / "summary.json").write_text(json.dumps(summ(st)))
+(S / "A2_reproduce" / "pt.csv").write_text(csv6)
+(S / "A2_reproduce" / "log.txt").write_text("ran\n")
+GATED = {"benchmark": "DUD-E", "n_targets": 81, "per_target_csv": "pt.csv", "metrics": {},
+         "published_reference": {"metric": "ef_0.01", "value": 51.44, "source": "Table 1",
+                                 "gate": True, "relative_gap_pct": -0.046}}
+
+
+def a2u(extra_ref):
+    (S / "A2_reproduce" / "summary.json").write_text(json.dumps(summ(
+        "A2_reproduce", results=[GATED,
+                                 {"benchmark": "DEKOIS 2.0", "n_targets": 81,
+                                  "per_target_csv": "pt.csv", "metrics": {"auroc": 0.925},
+                                  "published_reference": extra_ref}])))
+    return run()
+
+
+rc, out = a2u({"unpublished": "Table 1 reports DUD-E and LIT-PCBA only; checked Tables 1-4 "
+                              "and the appendix"})
+# Not just the absence of one message: asserting on selected message text is what let the schema go
+# on requiring metric and value inside an entry that by definition has neither. The fixture is
+# minimal on purpose, so the assertion is that nothing at all is reported against this entry.
+assert "published_reference" not in out, out
+assert "relative_gap_pct is" not in out, out
+assert "unpublished needs to say" not in out, out
+print("-> a scored benchmark with no published number is accepted, with its metrics kept")
+
+rc, out = a2u({"unpublished": "not reported"})
+assert "unpublished needs to say" in out, out
+print("-> a two-word excuse is refused")
+
+rc, out = a2u({"unpublished": "Table 1 covers DUD-E and LIT-PCBA only, checked every table",
+               "gate": True})
+assert "cannot be the gated one" in out, out
+print("-> and it cannot be the gated entry")
+shutil.rmtree(S, ignore_errors=True)
+print("\nALL UNPUBLISHED-REFERENCE TESTS PASS")

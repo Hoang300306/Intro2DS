@@ -1,0 +1,206 @@
+diff --git a/drughash.sh b/drughash.sh
+index cf99e7b..7617753 100644
+--- a/drughash.sh
++++ b/drughash.sh
+@@ -1,22 +1,22 @@
+ 
+ 
+-data_path="train_no_test_af"
++data_path=${DATA_PATH:-"train_no_test_af"}
+ 
+ 
+-save_dir="savedir_drughash"
++save_dir=${SAVE_DIR:-"savedir_drughash"}
+ 
+-tmp_save_dir="tmp_save_dir"
+-tsb_dir="tsb_dir"
++tmp_save_dir=${TMP_SAVE_DIR:-"tmp_save_dir"}
++tsb_dir=${TSB_DIR:-"tsb_dir"}
+ 
+ n_gpu=1
+-MASTER_PORT=10053
++MASTER_PORT=${MASTER_PORT:-10053}
+ finetune_mol_model="mol_pre_no_h_220816.pt" # unimol pretrained mol model
+ finetune_pocket_model="pocket_pre_220816.pt" # unimol pretrained pocket model
+ 
+ 
+ batch_size=48
+ batch_size_valid=48
+-epoch=200
++epoch=${EPOCH:-200}
+ dropout=0.0
+ warmup=0.06
+ update_freq=1
+@@ -30,8 +30,8 @@ lr=1e-3
+ 
+ export NCCL_ASYNC_ERROR_HANDLING=1
+ export OMP_NUM_THREADS=1
+-CUDA_VISIBLE_DEVICES="2" python -m torch.distributed.launch --nproc_per_node=$n_gpu --master_port=$MASTER_PORT --use_env $(which unicore-train) $data_path --user-dir ./unimol --train-subset train --valid-subset valid \
+-       --num-workers 8 --ddp-backend=c10d \
++CUDA_VISIBLE_DEVICES=${CUDA_VISIBLE_DEVICES:-"0"} python -m torch.distributed.launch --nproc_per_node=$n_gpu --master_port=$MASTER_PORT --use_env $(which unicore-train) $data_path --user-dir ./unimol --train-subset train --valid-subset valid \
++       --num-workers 2 --ddp-backend=c10d \
+        --task drughash --loss in_batch_softmax --arch drughash  \
+        --max-pocket-atoms 256 \
+        --optimizer adam --adam-betas "(0.9, 0.999)" --adam-eps 1e-8 --clip-norm 1.0 \
+diff --git a/retrieval.sh b/retrieval.sh
+index 368e858..2680127 100644
+--- a/retrieval.sh
++++ b/retrieval.sh
+@@ -1,13 +1,13 @@
+ results_path="./test"  # replace to your results path
+ batch_size=32
+-weight_path="savedir_10_0_s1/checkpoint_best.pt"
+-MOL_PATH="/home/hanj/workplace/fpocket_workspace/unimol_mols/mols.lmdb" # path to the molecule file
+-POCKET_PATH="/home/hanj/workplace/fpocket_workspace/sample/EREG/output.lmdb" # path to the pocket file
+-EMB_DIR="/home/hanj/workplace/fpocket_workspace/" # path to the cached mol embedding file
++weight_path="savedir_drughash/checkpoint_best.pt"
++MOL_PATH="./data/mols.lmdb" # path to the molecule file
++POCKET_PATH="./data/pocket.lmdb" # path to the pocket file
++EMB_DIR="./data/emb_cache" # path to the cached mol embedding file
+ 
+-CUDA_VISIBLE_DEVICES="4" python ./unimol/retrieval.py --user-dir ./unimol $data_path "./data" --valid-subset test \
++CUDA_VISIBLE_DEVICES=${CUDA_VISIBLE_DEVICES:-"0"} python ./unimol/retrieval.py --user-dir ./unimol $data_path "./data" --valid-subset test \
+        --results-path $results_path \
+-       --num-workers 8 --ddp-backend=c10d --batch-size $batch_size \
++       --num-workers 2 --ddp-backend=c10d --batch-size $batch_size \
+        --task drughash --loss in_batch_softmax --arch drughash  \
+        --max-pocket-atoms 256 \
+        --fp16 --fp16-init-scale 4 --fp16-scale-window 256  --seed 1 \
+diff --git a/test.sh b/test.sh
+index 2810419..edab4be 100644
+--- a/test.sh
++++ b/test.sh
+@@ -1,12 +1,12 @@
+-results_path="./test"  # replace to your results path
++results_path=${RESULTS_PATH:-"./test"}  # replace to your results path
+ batch_size=8
+-weight_path="savedir_drughash/checkpoint_best.pt"
++weight_path=${WEIGHT_PATH:-"savedir_drughash/checkpoint_best.pt"}
+ 
+-TASK="DUDE" # DUDE or PCBA
++TASK=${TASK:-"DUDE"} # DUDE or PCBA
+ 
+-CUDA_VISIBLE_DEVICES="3" python ./unimol/test.py --user-dir ./unimol $data_path "/home/hanj/DrugHash/data" --valid-subset test \
++CUDA_VISIBLE_DEVICES=${CUDA_VISIBLE_DEVICES:-"0"} python ./unimol/test.py --user-dir ./unimol "./data" --valid-subset test \
+        --results-path $results_path \
+-       --num-workers 8 --ddp-backend=c10d --batch-size $batch_size \
++       --num-workers 2 --ddp-backend=c10d --batch-size $batch_size \
+        --task drughash --loss in_batch_softmax --arch drughash  \
+        --max-pocket-atoms 256 \
+        --fp16 --fp16-init-scale 4 --fp16-scale-window 256  --seed 1 \
+diff --git a/unimol/tasks/drughash.py b/unimol/tasks/drughash.py
+index 01d32c1..52a7553 100644
+--- a/unimol/tasks/drughash.py
++++ b/unimol/tasks/drughash.py
+@@ -1,3 +1,4 @@
++import gc
+ # Copyright (c) DP Technology.
+ # This source code is licensed under the MIT license found in the
+ # LICENSE file in the root directory of this source tree.
+@@ -599,6 +600,7 @@ class DrugHash(UnicoreTask):
+             loss, sample_size, logging_output = loss(model, sample)
+         return loss, sample_size, logging_output
+ 
++    @torch.no_grad()
+     def test_pcba_target(self, name, model, **kwargs):
+         """Encode a dataset with the molecule encoder."""
+ 
+@@ -646,42 +648,53 @@ class DrugHash(UnicoreTask):
+             labels.extend(sample["target"].detach().cpu().numpy())
+         mol_reps = np.concatenate(mol_reps, axis=0)
+         labels = np.array(labels, dtype=np.int32)
++        del sample, dist, et, st, mol_padding_mask, mol_x, gbf_feature, gbf_result, graph_attn_bias, mol_outputs, mol_encoder_rep
++        gc.collect()
++        torch.cuda.empty_cache()
++
+         # generate pocket data
+         data_path = "./data/lib-pcba/raw/lit_pcba/" + name + "/pockets.lmdb"
+         pocket_dataset = self.load_pockets_dataset(data_path)
+-        pocket_data = torch.utils.data.DataLoader(pocket_dataset, batch_size=bsz, collate_fn=pocket_dataset.collater)
++        pocket_bsz = min(bsz, 4)
++        pocket_data = torch.utils.data.DataLoader(pocket_dataset, batch_size=pocket_bsz, collate_fn=pocket_dataset.collater)
+         pocket_reps = []
+ 
+-        for _, sample in enumerate(tqdm(pocket_data)):
+-            sample = unicore.utils.move_to_cuda(sample)
+-            dist = sample["net_input"]["pocket_src_distance"]
+-            et = sample["net_input"]["pocket_src_edge_type"]
+-            st = sample["net_input"]["pocket_src_tokens"]
+-            pocket_padding_mask = st.eq(model.pocket_model.padding_idx)
+-            pocket_x = model.pocket_model.embed_tokens(st)
+-            n_node = dist.size(-1)
+-            gbf_feature = model.pocket_model.gbf(dist, et)
+-            gbf_result = model.pocket_model.gbf_proj(gbf_feature)
+-            graph_attn_bias = gbf_result
+-            graph_attn_bias = graph_attn_bias.permute(0, 3, 1, 2).contiguous()
+-            graph_attn_bias = graph_attn_bias.view(-1, n_node, n_node)
+-            pocket_outputs = model.pocket_model.encoder(
+-                pocket_x, padding_mask=pocket_padding_mask, attn_mask=graph_attn_bias
+-            )
+-            pocket_encoder_rep = pocket_outputs[0][:, 0, :]
+-            pocket_emb = model.pocket_project(pocket_encoder_rep)
+-            if enable_hashing:
+-                pocket_emb = torch.sign(pocket_emb)
+-            else:
+-                pocket_emb = pocket_emb / pocket_emb.norm(dim=1, keepdim=True)
+-            pocket_emb = pocket_emb.detach().cpu().numpy()
+-            pocket_names = sample["pocket_name"]
+-            pocket_reps.append(pocket_emb)
++        with torch.no_grad():
++            for _, sample in enumerate(tqdm(pocket_data)):
++                sample = unicore.utils.move_to_cuda(sample)
++                dist = sample["net_input"]["pocket_src_distance"]
++                et = sample["net_input"]["pocket_src_edge_type"]
++                st = sample["net_input"]["pocket_src_tokens"]
++                pocket_padding_mask = st.eq(model.pocket_model.padding_idx)
++                pocket_x = model.pocket_model.embed_tokens(st)
++                n_node = dist.size(-1)
++                gbf_feature = model.pocket_model.gbf(dist, et)
++                gbf_result = model.pocket_model.gbf_proj(gbf_feature)
++                del gbf_feature
++                graph_attn_bias = gbf_result.permute(0, 3, 1, 2).contiguous().view(-1, n_node, n_node)
++                del gbf_result
++                pocket_outputs = model.pocket_model.encoder(
++                    pocket_x, padding_mask=pocket_padding_mask, attn_mask=graph_attn_bias
++                )
++                pocket_encoder_rep = pocket_outputs[0][:, 0, :]
++                pocket_emb = model.pocket_project(pocket_encoder_rep)
++                if enable_hashing:
++                    pocket_emb = torch.sign(pocket_emb)
++                else:
++                    pocket_emb = pocket_emb / pocket_emb.norm(dim=1, keepdim=True)
++                pocket_emb = pocket_emb.detach().cpu().numpy()
++                pocket_names = sample["pocket_name"]
++                pocket_reps.append(pocket_emb)
++                del sample, dist, et, st, pocket_padding_mask, pocket_x, graph_attn_bias, pocket_outputs, pocket_encoder_rep
+         pocket_reps = np.concatenate(pocket_reps, axis=0)
+ 
+         res = pocket_reps @ mol_reps.T
+         res_single = res.max(axis=0)
+         auc, bedroc, ef_list, re_list = cal_metrics(labels, res_single, 80.5)
++        print(f"[PER_TARGET] PCBA {name} n_actives={int(np.sum(labels))} n_total={len(labels)} auroc={auc} bedroc={bedroc} ef_0.005={ef_list['0.005']} ef_0.01={ef_list['0.01']} ef_0.02={ef_list['0.02']} ef_0.05={ef_list['0.05']}", flush=True)
++        del mol_reps, pocket_reps, res, labels, mol_names
++        gc.collect()
++        torch.cuda.empty_cache()
+ 
+         return auc, bedroc, ef_list, re_list
+ 
+@@ -740,6 +753,7 @@ class DrugHash(UnicoreTask):
+ 
+         return
+ 
++    @torch.no_grad()
+     def test_dude_target(self, target, model, **kwargs):
+         enable_hashing = True
+         data_path = "./data/DUD-E/raw/all/" + target + "/mols.lmdb"
+@@ -828,6 +842,10 @@ class DrugHash(UnicoreTask):
+         print(target)
+ 
+         print(np.sum(labels), len(labels) - np.sum(labels))
++        print(f"[PER_TARGET] DUDE {target} n_actives={int(np.sum(labels))} n_total={len(labels)} auroc={auc} bedroc={bedroc} ef_0.005={ef_list['0.005']} ef_0.01={ef_list['0.01']} ef_0.02={ef_list['0.02']} ef_0.05={ef_list['0.05']}", flush=True)
++        del mol_reps, pocket_reps, res
++        gc.collect()
++        torch.cuda.empty_cache()
+ 
+         return auc, bedroc, ef_list, re_list, res_single, labels
+ 

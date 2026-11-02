@@ -1,0 +1,32 @@
+{
+  "model": "DrugHash",
+  "assignee_id": "06-drughash",
+  "stage": "A1_env",
+  "environment": {
+    "python": "3.13.16",
+    "torch": "2.11.0+cu130",
+    "cuda": "13.0",
+    "gpu": "Tesla T4, 15360 MiB (Google Colab)",
+    "lockfile": "A1_env/requirements.txt",
+    "notes": "Google Colab environment with Uni-Core installed from github.com/dptech-corp/Uni-Core without --enable-cuda-ext (fused ops fall back to PyTorch)."
+  },
+  "code": {
+    "upstream_url": "https://github.com/nwod-edispu/DrugHash",
+    "upstream_commit": "b6074ea444ff3208a280dc854418e0e9478dafdd",
+    "changes_diff_sha256": "e48edfc1741b04187fbe129222c341d6f46bf44a3143ed22f81050e69f0bcc72",
+    "changes_justified": true,
+    "frozen_sha256_file": "b8320144d01a36b88f44a405368f70733192d3e5715cfb6c24f1d45970b7e60f"
+  },
+  "run": {
+    "seed": 1,
+    "checkpoint_rule": "best",
+    "checkpoint_rule_source": "assignments/06-drughash.md and drughash.sh (--best-checkpoint-metric valid_bedroc --maximize-best-checkpoint-metric)",
+    "command_file": "code/run.sh",
+    "wall_clock_hours": 0.1,
+    "gpu_hours": 0.0
+  },
+  "results": [],
+  "problems": [
+    "Uni-Core is installed without --enable-cuda-ext on CUDA 13.0 / PyTorch 2.11.0+cu130, so fused kernels print fallback notices on import and use standard PyTorch operations"
+  ]
+}

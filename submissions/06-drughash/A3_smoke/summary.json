@@ -1,0 +1,36 @@
+{
+  "model": "DrugHash",
+  "assignee_id": "06-drughash",
+  "stage": "A3_smoke",
+  "environment": {
+    "python": "3.13.16",
+    "torch": "2.11.0+cu130",
+    "cuda": "13.0",
+    "gpu": "Tesla T4, 15360 MiB (Google Colab)",
+    "lockfile": "A1_env/requirements.txt",
+    "notes": "1-epoch smoke train on 480-record subset of train.lmdb plus full valid.lmdb (263 records)."
+  },
+  "code": {
+    "upstream_url": "https://github.com/nwod-edispu/DrugHash",
+    "upstream_commit": "b6074ea444ff3208a280dc854418e0e9478dafdd",
+    "changes_diff_sha256": "e48edfc1741b04187fbe129222c341d6f46bf44a3143ed22f81050e69f0bcc72",
+    "changes_justified": true,
+    "frozen_sha256_file": "b8320144d01a36b88f44a405368f70733192d3e5715cfb6c24f1d45970b7e60f"
+  },
+  "run": {
+    "seed": 1,
+    "checkpoint_rule": "best",
+    "checkpoint_rule_source": "assignments/06-drughash.md and drughash.sh (--best-checkpoint-metric valid_bedroc --maximize-best-checkpoint-metric)",
+    "checkpoint_sha256": "4a3d18ffff7671a9dcb6622ba52277310af99dabaf1fd394a8176295edc885a1",
+    "epochs": 1,
+    "batch_size": 48,
+    "update_freq": 1,
+    "command_file": "code/run.sh",
+    "wall_clock_hours": 0.011,
+    "gpu_hours": 0.011
+  },
+  "results": [],
+  "problems": [
+    "At the upstream batch_size=48, update_freq=1, recycling=3 on a 14.56 GiB Tesla T4, each 48-sample training batch requires ~14.52 GiB VRAM and hits CUDA OOM, which unicore.trainer catches and recovers from before completing validation on valid.lmdb (valid_bedroc=0.026 in 5.0 s), writing checkpoint1.pt / checkpoint_best.pt / checkpoint_last.pt (1.35 s), and reloading checkpoint_best.pt; Checkpoints B and C therefore require a >= 24 GB GPU to keep batch_size=48, update_freq=1 unchanged"
+  ]
+}

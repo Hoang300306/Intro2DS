@@ -1,6 +1,0 @@
-# Fill both lines exactly. The commit SHA is what makes your run reconstructible.
-url    = https://github.com/nwod-edispu/DrugHash
-commit = b6074ea444ff3208a280dc854418e0e9478dafdd
-
-# How you got it, if not a plain clone (release tarball, fork, zip from the paper page):
-notes  = plain git clone of default branch (main)

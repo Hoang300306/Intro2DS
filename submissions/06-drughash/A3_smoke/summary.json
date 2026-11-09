@@ -8,14 +8,14 @@
     "cuda": "13.0",
     "gpu": "Tesla T4, 15360 MiB (Google Colab)",
     "lockfile": "A1_env/requirements.txt",
-    "notes": "1-epoch smoke train on 480-record subset of train.lmdb plus full valid.lmdb (263 records)."
+    "notes": "1-epoch smoke train on 480-record subset of train.lmdb plus full valid.lmdb (263 records) on Tesla T4, run both without expandable_segments (Run 1 in log.txt, checkpoint_best.pt sha256: 4a3d18ffff7671a9dcb6622ba52277310af99dabaf1fd394a8176295edc885a1, ~38 s) and with PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True (Run 2 in log.txt and log_expandable_segments.txt, checkpoint_best.pt sha256: 411a9d3cc574c616c1557c5b0bb9959bc291de774af0952dce55023dc59c2386, ~38 s). Both runs achieved 0 training updates (num_updates = 0) on T4 due to CUDA OOM at batch_size=48; real training step verification awaits the >= 24 GB GPU slot after 15 November."
   },
   "code": {
     "upstream_url": "https://github.com/nwod-edispu/DrugHash",
     "upstream_commit": "b6074ea444ff3208a280dc854418e0e9478dafdd",
-    "changes_diff_sha256": "e48edfc1741b04187fbe129222c341d6f46bf44a3143ed22f81050e69f0bcc72",
+    "changes_diff_sha256": "8c6f12137d1d4fc6e16208aa6b355c6ff7313eb159f8367e1de41ea1d1d41458",
     "changes_justified": true,
-    "frozen_sha256_file": "b8320144d01a36b88f44a405368f70733192d3e5715cfb6c24f1d45970b7e60f"
+    "frozen_sha256_file": "39a50bb086c1e53a9b9146efe402a5c154c493da7daa017f69bf7727f8ad581e"
   },
   "run": {
     "seed": 1,
@@ -31,6 +31,6 @@
   },
   "results": [],
   "problems": [
-    "At the upstream batch_size=48, update_freq=1, recycling=3 on a 14.56 GiB Tesla T4, each 48-sample training batch requires ~14.52 GiB VRAM and hits CUDA OOM, which unicore.trainer catches and recovers from before completing validation on valid.lmdb (valid_bedroc=0.026 in 5.0 s), writing checkpoint1.pt / checkpoint_best.pt / checkpoint_last.pt (1.35 s), and reloading checkpoint_best.pt; Checkpoints B and C therefore require a >= 24 GB GPU to keep batch_size=48, update_freq=1 unchanged"
+    "0 training updates (num_updates = 0) on Tesla T4 (14.56 GiB), awaiting >= 24 GB GPU after 15 November: at upstream batch_size=48, update_freq=1, max_pocket_atoms=256 (with effective recycling=1, as drughash.sh defines shell variable recycling=3 at line 31 but never passes --recycling to unicore-train), all 10/10 training batches hit CUDA OOM both without expandable_segments (442.41-810.87 MiB reserved-unallocated fragmentation) and with PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True (56.76-116.76 MiB reserved-unallocated, reaching 13.56-13.74 GiB allocated and failing on a 410.00 MiB allocation with 131.81-369.81 MiB free). unicore.trainer caught the OOM on all 10 batches and completed validation on valid.lmdb (bsz=263, valid_bedroc=0.026 in 5.0 s) plus checkpoint save/reload, so the backward/optimizer step is not yet verified on T4 and is packaged in submissions/06-drughash/runpack/ for the >= 24 GB machine"
   ]
 }

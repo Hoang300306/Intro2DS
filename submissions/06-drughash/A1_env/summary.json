@@ -8,25 +8,22 @@
     "cuda": "13.0",
     "gpu": "Tesla T4, 15360 MiB (Google Colab)",
     "lockfile": "A1_env/requirements.txt",
-    "notes": "Google Colab environment with Uni-Core installed from github.com/dptech-corp/Uni-Core without --enable-cuda-ext (fused ops fall back to PyTorch)."
+    "notes": "Uni-Core cloned from https://github.com/dptech-corp/Uni-Core (unpinned main HEAD on 2026-10-27, corresponding to commit ace6fae1c8479a9751f2bb1e1d6e4047427bc134) and installed via pip install --no-build-isolation . without --enable-cuda-ext (standard PyTorch fallback kernels). Released train_no_test_af/train.lmdb verified via tools/apply_variant.py --check-source (66,164 records, content_digest a6241dbbed25dacdc8952b4aa4d2b221f996420f4a218a1d29b90b50a0c09d08)."
   },
   "code": {
     "upstream_url": "https://github.com/nwod-edispu/DrugHash",
     "upstream_commit": "b6074ea444ff3208a280dc854418e0e9478dafdd",
-    "changes_diff_sha256": "e48edfc1741b04187fbe129222c341d6f46bf44a3143ed22f81050e69f0bcc72",
+    "changes_diff_sha256": "8c6f12137d1d4fc6e16208aa6b355c6ff7313eb159f8367e1de41ea1d1d41458",
     "changes_justified": true,
-    "frozen_sha256_file": "b8320144d01a36b88f44a405368f70733192d3e5715cfb6c24f1d45970b7e60f"
+    "frozen_sha256_file": "39a50bb086c1e53a9b9146efe402a5c154c493da7daa017f69bf7727f8ad581e"
   },
   "run": {
-    "seed": 1,
-    "checkpoint_rule": "best",
-    "checkpoint_rule_source": "assignments/06-drughash.md and drughash.sh (--best-checkpoint-metric valid_bedroc --maximize-best-checkpoint-metric)",
     "command_file": "code/run.sh",
-    "wall_clock_hours": 0.1,
-    "gpu_hours": 0.0
+    "wall_clock_hours": 0.12,
+    "gpu_hours": 0.01
   },
-  "results": [],
   "problems": [
-    "Uni-Core is installed without --enable-cuda-ext on CUDA 13.0 / PyTorch 2.11.0+cu130, so fused kernels print fallback notices on import and use standard PyTorch operations"
+    "Upstream test.sh and retrieval.sh hardcode author paths (/home/hanj/...) and GPU IDs, and unimol/tasks/drughash.py omits @torch.no_grad() and inter-target cache cleanup during evaluation",
+    "After Issue #6 review showed pocket_bsz = min(bsz, 4) flipped 1/768 hash bits on GBA and 2/1408 on MTORC1, we removed min(bsz, 4) and regenerated code/changes.diff (e48edfc1... -> 8c6f1213...) and code/frozen.sha256 (b8320144... -> 39a50bb0...)"
   ]
 }

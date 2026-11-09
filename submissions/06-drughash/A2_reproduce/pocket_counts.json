@@ -1,0 +1,61 @@
+{
+  "DUDE": {
+    "n_targets": 102,
+    "min_pockets": 1,
+    "max_pockets": 1,
+    "targets_exceeding_4_pockets": {}
+  },
+  "LIT-PCBA": {
+    "n_targets": 15,
+    "min_pockets": 1,
+    "max_pockets": 15,
+    "per_target_pocket_counts": {
+      "ADRB2": 8,
+      "ALDH1": 8,
+      "ESR1_ago": 15,
+      "ESR1_ant": 15,
+      "FEN1": 1,
+      "GBA": 6,
+      "IDH1": 14,
+      "KAT2A": 3,
+      "MAPK1": 15,
+      "MTORC1": 11,
+      "OPRK1": 1,
+      "PKM2": 9,
+      "PPARG": 15,
+      "TP53": 6,
+      "VDR": 2
+    },
+    "targets_exceeding_4_pockets": {
+      "ADRB2": 8,
+      "ALDH1": 8,
+      "ESR1_ago": 15,
+      "ESR1_ant": 15,
+      "GBA": 6,
+      "IDH1": 14,
+      "MAPK1": 15,
+      "MTORC1": 11,
+      "PKM2": 9,
+      "PPARG": 15,
+      "TP53": 6
+    },
+    "pocket_hash_comparison_bsz4_vs_bsz64": {
+      "ADRB2": {"pockets": 8, "total_bits": 1024, "differing_bits": 0, "identical": true},
+      "ALDH1": {"pockets": 8, "total_bits": 1024, "differing_bits": 0, "identical": true},
+      "ESR1_ago": {"pockets": 15, "total_bits": 1920, "differing_bits": 0, "identical": true},
+      "ESR1_ant": {"pockets": 15, "total_bits": 1920, "differing_bits": 0, "identical": true},
+      "FEN1": {"pockets": 1, "total_bits": 128, "differing_bits": 0, "identical": true},
+      "GBA": {"pockets": 6, "total_bits": 768, "differing_bits": 1, "identical": false},
+      "IDH1": {"pockets": 14, "total_bits": 1792, "differing_bits": 0, "identical": true},
+      "KAT2A": {"pockets": 3, "total_bits": 384, "differing_bits": 0, "identical": true},
+      "MAPK1": {"pockets": 15, "total_bits": 1920, "differing_bits": 0, "identical": true},
+      "MTORC1": {"pockets": 11, "total_bits": 1408, "differing_bits": 2, "identical": false},
+      "OPRK1": {"pockets": 1, "total_bits": 128, "differing_bits": 0, "identical": true},
+      "PKM2": {"pockets": 9, "total_bits": 1152, "differing_bits": 0, "identical": true},
+      "PPARG": {"pockets": 15, "total_bits": 1920, "differing_bits": 0, "identical": true},
+      "TP53": {"pockets": 6, "total_bits": 768, "differing_bits": 0, "identical": true},
+      "VDR": {"pockets": 2, "total_bits": 256, "differing_bits": 0, "identical": true}
+    }
+  }
+}
+

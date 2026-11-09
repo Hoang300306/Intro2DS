@@ -1,0 +1,55 @@
+=== 1. POCKET COUNTS ===
+DUD-E (102 targets): min=1, max=1, targets > 4: []
+LIT-PCBA (15 targets): min=1, max=15
+LIT-PCBA per-target pocket counts: {
+  "ADRB2": 8,
+  "ALDH1": 8,
+  "ESR1_ago": 15,
+  "ESR1_ant": 15,
+  "FEN1": 1,
+  "GBA": 6,
+  "IDH1": 14,
+  "KAT2A": 3,
+  "MAPK1": 15,
+  "MTORC1": 11,
+  "OPRK1": 1,
+  "PKM2": 9,
+  "PPARG": 15,
+  "TP53": 6,
+  "VDR": 2
+}
+LIT-PCBA targets > 4 pockets: {'ADRB2': 8, 'ALDH1': 8, 'ESR1_ago': 15, 'ESR1_ant': 15, 'GBA': 6, 'IDH1': 14, 'MAPK1': 15, 'MTORC1': 11, 'PKM2': 9, 'PPARG': 15, 'TP53': 6}
+
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1793595101.530315   20404 cudart_stub.cc:31] Could not find cuda drivers on your machine, GPU will not be used.
+fused_multi_tensor is not installed corrected
+fused_rounding is not installed corrected
+fused_layer_norm is not installed corrected
+fused_rms_norm is not installed corrected
+fused_softmax is not installed corrected
+23567 0.1
+23567 0.1
+
+=== 2A. SO SANH POCKET HASH (bsz=4 vs bsz=64) TREN 15 TARGETS LIT-PCBA ===
+  ADRB2      (pockets= 8): shape=(8, 128), differing_bits=0/1024 (identical=True)
+  ALDH1      (pockets= 8): shape=(8, 128), differing_bits=0/1024 (identical=True)
+  ESR1_ago   (pockets=15): shape=(15, 128), differing_bits=0/1920 (identical=True)
+  ESR1_ant   (pockets=15): shape=(15, 128), differing_bits=0/1920 (identical=True)
+  FEN1       (pockets= 1): shape=(1, 128), differing_bits=0/128 (identical=True)
+  GBA        (pockets= 6): shape=(6, 128), differing_bits=1/768 (identical=False)
+  IDH1       (pockets=14): shape=(14, 128), differing_bits=0/1792 (identical=True)
+  KAT2A      (pockets= 3): shape=(3, 128), differing_bits=0/384 (identical=True)
+  MAPK1      (pockets=15): shape=(15, 128), differing_bits=0/1920 (identical=True)
+  MTORC1     (pockets=11): shape=(11, 128), differing_bits=2/1408 (identical=False)
+  OPRK1      (pockets= 1): shape=(1, 128), differing_bits=0/128 (identical=True)
+  PKM2       (pockets= 9): shape=(9, 128), differing_bits=0/1152 (identical=True)
+  PPARG      (pockets=15): shape=(15, 128), differing_bits=0/1920 (identical=True)
+  TP53       (pockets= 6): shape=(6, 128), differing_bits=0/768 (identical=True)
+  VDR        (pockets= 2): shape=(2, 128), differing_bits=0/256 (identical=True)
+
+=== 2B. RE-SCORING TARGETS ['GBA', 'MTORC1'] VOI pocket_bsz=64 (BO CAP) ===
+(296037, 1)
+[UNCAPPED bsz=64] PCBA GBA n_actives=166 n_total=296037 auroc=0.47146485160231794 bedroc=0.024532185084251645 ef_0.005=2.4083125208463834 ef_0.01=3.0114073314534737 ef_0.02=1.8071495575275263 ef_0.05=0.7228842406512959
+(33069, 1)
+[UNCAPPED bsz=64] PCBA MTORC1 n_actives=97 n_total=33069 auroc=0.4712148764775226 bedroc=0.01740111858353185 ef_0.005=0.0 ef_0.01=2.0599246270283738 ef_0.02=1.5449434702712805 ef_0.05=1.0305850234981737
+

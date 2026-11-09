@@ -8,15 +8,15 @@
     "cuda": "13.0",
     "gpu": "Tesla T4, 15360 MiB (Google Colab)",
     "lockfile": "A1_env/requirements.txt",
-    "notes": "Scored released savedir_drughash/checkpoint_best.pt on DUD-E (102 targets, 0.39 h) and LIT-PCBA (15 targets, 0.65 h).",
+    "notes": "Scored released savedir_drughash/checkpoint_best.pt on DUD-E (102 targets, 22,800 actives, 1,433,536 molecules) and LIT-PCBA (15 targets, 10,029 actives, 2,807,612 molecules) at original uncapped pocket and molecule batch_size=64 (Run 2: 1.30 GPU-hours; combined with Run 1's 1.04 GPU-hours and pocket-hash verification, total A2 GPU time = 2.36 GPU-hours).",
     "source_digest_ok": "train.lmdb: 66,164 records, digest a6241dbbed25dacdc8952b4aa4d2b221f996420f4a218a1d29b90b50a0c09d08"
   },
   "code": {
     "upstream_url": "https://github.com/nwod-edispu/DrugHash",
     "upstream_commit": "b6074ea444ff3208a280dc854418e0e9478dafdd",
-    "changes_diff_sha256": "e48edfc1741b04187fbe129222c341d6f46bf44a3143ed22f81050e69f0bcc72",
+    "changes_diff_sha256": "8c6f12137d1d4fc6e16208aa6b355c6ff7313eb159f8367e1de41ea1d1d41458",
     "changes_justified": true,
-    "frozen_sha256_file": "b8320144d01a36b88f44a405368f70733192d3e5715cfb6c24f1d45970b7e60f"
+    "frozen_sha256_file": "39a50bb086c1e53a9b9146efe402a5c154c493da7daa017f69bf7727f8ad581e"
   },
   "run": {
     "seed": 1,
@@ -24,8 +24,8 @@
     "checkpoint_rule_source": "assignments/06-drughash.md and drughash.sh: checkpoint_best.pt under savedir_drughash/ (best by valid_bedroc)",
     "checkpoint_sha256": "eb36175216da2148d47deaf56a5b6bd13daef592f21b9dfb7327b4e1e24d7047",
     "command_file": "code/run.sh",
-    "wall_clock_hours": 1.04,
-    "gpu_hours": 1.04
+    "wall_clock_hours": 1.3,
+    "gpu_hours": 1.3
   },
   "results": [
     {
@@ -33,19 +33,19 @@
       "n_targets": 102,
       "per_target_csv": "per_target_DUDE.csv",
       "metrics": {
-        "auroc": 0.8486149789331262,
-        "bedroc": 0.5836479887540844,
-        "ef_0.005": 43.48235960477855,
-        "ef_0.01": 37.89006533975224,
-        "ef_0.02": 25.99253969624184,
-        "ef_0.05": 12.197230352965562
+        "auroc": 0.848511368586415,
+        "bedroc": 0.583588885296133,
+        "ef_0.005": 43.451518667507685,
+        "ef_0.01": 37.85801731956171,
+        "ef_0.02": 25.980181706168775,
+        "ef_0.05": 12.222402350454162
       },
       "bedroc_alpha": 80.5,
       "published_reference": {
         "metric": "bedroc",
         "value": 0.5716,
         "source": "AAAI 2025 (arXiv:2407.19790), Table 1, DrugHash row, DUD-E (reported as 57.16 in percentage points; AUROC 83.73, EF@0.5% 43.03, EF@1% 37.18, EF@5% 12.07)",
-        "relative_gap_pct": 2.1077657022540963,
+        "relative_gap_pct": 2.097425699113541,
         "gate": true
       }
     },
@@ -54,25 +54,27 @@
       "n_targets": 15,
       "per_target_csv": "per_target_PCBA.csv",
       "metrics": {
-        "auroc": 0.5496148772973197,
-        "bedroc": 0.07143253315961746,
-        "ef_0.005": 8.154618063243104,
-        "ef_0.01": 6.2124948574366075,
-        "ef_0.02": 4.141255081470567,
-        "ef_0.05": 2.3311598637968567
+        "auroc": 0.5497428867356986,
+        "bedroc": 0.0715526432646427,
+        "ef_0.005": 8.635399289679151,
+        "ef_0.01": 6.390806542585541,
+        "ef_0.02": 4.182015302191875,
+        "ef_0.05": 2.299540118094578
       },
       "bedroc_alpha": 80.5,
       "published_reference": {
         "metric": "bedroc",
         "value": 0.0714,
         "source": "AAAI 2025 (arXiv:2407.19790), Table 2, DrugHash row, LIT-PCBA (reported as 7.14 in percentage points; AUROC 54.58, EF@0.5% 9.65, EF@1% 6.14, EF@5% 2.42)",
-        "relative_gap_pct": 0.04556464932417282,
+        "relative_gap_pct": 0.2137860849337535,
         "gate": false
       }
     }
   ],
   "problems": [
-    "Upstream unimol/tasks/drughash.py omits @torch.no_grad() in test_pcba_target and test_dude_target, causing autograd graph accumulation and CUDA OOM on a 15 GB T4 during LIT-PCBA scoring; decorated both with @torch.no_grad() and added explicit tensor cleanup in code/changes.diff",
-    "test.sh ships with an unset $data_path followed by hardcoded /home/hanj/DrugHash/data, and unimol/tasks/drughash.py hardcodes ./data/lib-pcba/raw/lit_pcba/ for LIT-PCBA"
+    "Upstream unimol/tasks/drughash.py omits @torch.no_grad() in test_pcba_target and test_dude_target and does not free intermediate tensors between targets, causing CUDA OOM on 15 GB GPUs unless @torch.no_grad() and per-target cache cleanup are added",
+    "Direct comparison of pocket_bsz=4 vs upstream bsz=64 across all 15 LIT-PCBA targets (pocket_counts.json and log_pocket_hash_bsz4_vs_bsz64.txt) showed 0 differing hash bits on 13/15 targets, 1/768 differing bits on GBA (6 pockets), and 2/1408 differing bits on MTORC1 (11 pockets); we therefore removed min(bsz, 4) from changes.diff (e48edfc1... -> 8c6f1213...) and regenerated frozen.sha256 (b8320144... -> 39a50bb0...)",
+    "Run-to-run evaluation variance was observed between Run 1 (2026-10-27) and Run 2 (2026-11-02) on the same checkpoint even on 1-pocket DUD-E targets (macro BEDROC 0.583648 -> 0.583589; dpp4 EF@0.5% 62.08 -> 65.44) and <=4-pocket LIT-PCBA targets (OPRK1 AUROC 0.630811 -> 0.633566, FEN1, VDR, KAT2A), shifting LIT-PCBA macro EF@0.5% from 8.154618 (-15.50%) to 8.635399 (-10.51%); exact cause remains open",
+    "In Run 2 (uncapped bsz=64 re-run), only the 118 [PER_TARGET] lines were captured (included in A2_reproduce/log.txt alongside Run 1's full 1,513-line stdout log); metrics in this summary are the exact arithmetic means of per_target_DUDE.csv and per_target_PCBA.csv"
   ]
 }

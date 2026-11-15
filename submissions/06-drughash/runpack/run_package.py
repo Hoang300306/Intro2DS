@@ -23,6 +23,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+from typing import Optional, Tuple
 
 
 # ==============================================================================
@@ -86,6 +87,8 @@ def build_config(args: argparse.Namespace) -> dict:
         "data_archive": Path(args.data_archive).resolve() if args.data_archive else None,
         "allow_env_diff": bool(args.allow_env_diff),
         "rebuild_unicore": bool(args.rebuild_unicore),
+        "allow_unicore_fallback": bool(args.allow_unicore_fallback),
+        "batch_size_override": int(args.batch_size_override) if args.batch_size_override is not None else None,
     }
 
 
@@ -218,6 +221,20 @@ def step0_preflight_and_gpu_pin(cfg: dict) -> dict:
 # STEP 1: ENVIRONMENT LOCKFILE CHECK & UNI-CORE FUSED BUILD (RULE 3)
 # ==============================================================================
 CORE_PACKAGES = ["torch", "numpy", "scipy", "scikit-learn", "rdkit", "lmdb"]
+INSTALL_PACKAGES = [
+    "lmdb",
+    "rdkit",
+    "scikit-learn",
+    "scipy",
+    "numpy",
+    "pandas",
+    "tqdm",
+    "tensorboard",
+    "ml-collections",
+    "tensorboardx",
+    "wheel",
+    "ninja",
+]
 
 
 def parse_freeze_lines(text: str) -> dict:
@@ -232,9 +249,8 @@ def parse_freeze_lines(text: str) -> dict:
     return pkgs
 
 
-def step1_env_and_unicore_build(cfg: dict) -> dict:
-    assert cfg["a1_lockfile"].exists(), f"Missing A1 lockfile: {cfg['a1_lockfile']}"
-    # Use `pip list --format=freeze` to match how A1_env/requirements.txt was generated
+def get_installed_freeze() -> dict:
+    """Return normalized `{pkg_name: version}` from `pip list --format=freeze`."""
     freeze_proc = subprocess.run(
         [sys.executable, "-m", "pip", "list", "--format=freeze"],
         stdout=subprocess.PIPE,
@@ -242,8 +258,98 @@ def step1_env_and_unicore_build(cfg: dict) -> dict:
         text=True,
         check=True,
     )
-    cur_pkgs = parse_freeze_lines(freeze_proc.stdout)
+    return parse_freeze_lines(freeze_proc.stdout)
+
+
+def _install_package_from_lockfile(pkg: str, a1_ver: str, allow_env_diff: bool) -> None:
+    """Install `pkg` pinned to `a1_ver` when available, falling back only if `allow_env_diff`."""
+    spec = f"{pkg}=={a1_ver}" if a1_ver else pkg
+    print(f"[ENV] Installing {spec} ...")
+    proc = subprocess.run(
+        [sys.executable, "-m", "pip", "install", "-q", spec],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+    )
+    if proc.returncode == 0:
+        return
+    if allow_env_diff and a1_ver:
+        print(f"[ENV] Pinned install failed for {spec}; falling back to unpinned `{pkg}` (--allow-env-diff).")
+        fb = subprocess.run(
+            [sys.executable, "-m", "pip", "install", "-q", pkg],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+        )
+        assert fb.returncode == 0, f"pip install -q {pkg} failed:\n{fb.stdout}"
+        return
+    raise AssertionError(f"pip install -q {spec} failed:\n{proc.stdout}")
+
+
+def _build_and_install_unicore(unicore_dir: Path, build_env: dict, log_path: Path, allow_fallback: bool) -> str:
+    """Build Uni-Core with `--enable-cuda-ext` (via bdist_wheel, then setup.py install, then optional fallback)."""
+    logs = []
+    dist_dir = unicore_dir / "dist"
+    if dist_dir.exists():
+        shutil.rmtree(dist_dir)
+
+    bdist_cmd = [sys.executable, "setup.py", "bdist_wheel", "--enable-cuda-ext"]
+    print(f"[UNICORE] Building wheel via `{' '.join(bdist_cmd)}` ...")
+    wproc = subprocess.run(bdist_cmd, cwd=unicore_dir, env=build_env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    logs.append(f"$ {' '.join(bdist_cmd)}\n{wproc.stdout}")
+    wheels = sorted(dist_dir.glob("*.whl")) if wproc.returncode == 0 and dist_dir.exists() else []
+    if wheels:
+        pip_cmd = [sys.executable, "-m", "pip", "install", "--no-build-isolation", "--no-deps", "--force-reinstall", str(wheels[-1])]
+        pproc = subprocess.run(pip_cmd, cwd=unicore_dir, env=build_env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        logs.append(f"$ {' '.join(pip_cmd)}\n{pproc.stdout}")
+        if pproc.returncode == 0:
+            log_path.write_text("\n".join(logs), encoding="utf-8")
+            return f"{' '.join(bdist_cmd)} && {' '.join(pip_cmd)}"
+
+    setup_cmd = [sys.executable, "setup.py", "install", "--enable-cuda-ext"]
+    print(f"[UNICORE] Falling back to `{' '.join(setup_cmd)}` ...")
+    sproc = subprocess.run(setup_cmd, cwd=unicore_dir, env=build_env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    logs.append(f"$ {' '.join(setup_cmd)}\n{sproc.stdout}")
+    if sproc.returncode == 0:
+        log_path.write_text("\n".join(logs), encoding="utf-8")
+        return " ".join(setup_cmd)
+
+    if allow_fallback:
+        print("[UNICORE] WARNING: --enable-cuda-ext build failed; rebuilding without CUDA extensions (--allow-unicore-fallback).")
+        fb_env = build_env.copy()
+        fb_env["DISABLE_CUDA_EXT"] = "1"
+        fb_cmd = [sys.executable, "-m", "pip", "install", "--no-build-isolation", "--no-deps", "."]
+        fproc = subprocess.run(fb_cmd, cwd=unicore_dir, env=fb_env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        logs.append(f"$ {' '.join(fb_cmd)}\n{fproc.stdout}")
+        log_path.write_text("\n".join(logs), encoding="utf-8")
+        assert fproc.returncode == 0, (
+            f"Uni-Core fallback build failed (exit {fproc.returncode}). Log tail:\n"
+            + "\n".join("\n".join(logs).splitlines()[-40:])
+        )
+        return f"{' '.join(fb_cmd)} (fallback without --enable-cuda-ext)"
+
+    full_log = "\n".join(logs)
+    log_path.write_text(full_log, encoding="utf-8")
+    raise AssertionError(
+        f"Uni-Core --enable-cuda-ext build failed (exit {sproc.returncode}). See {log_path}\nLog tail:\n"
+        + "\n".join(full_log.splitlines()[-40:])
+    )
+
+
+def step1_env_and_unicore_build(cfg: dict) -> dict:
+    assert cfg["a1_lockfile"].exists(), f"Missing A1 lockfile: {cfg['a1_lockfile']}"
+    # Rule 3: install missing (or mismatched when strict) dependencies from A1_env/requirements.txt, then compare `pip freeze`
+    cur_pkgs = get_installed_freeze()
     a1_pkgs = parse_freeze_lines(cfg["a1_lockfile"].read_text(encoding="utf-8"))
+
+    for pkg in INSTALL_PACKAGES:
+        cur_v = cur_pkgs.get(pkg)
+        a1_v = a1_pkgs.get(pkg)
+        needs_install = (cur_v is None) or (not cfg["allow_env_diff"] and a1_v is not None and cur_v != a1_v)
+        if needs_install:
+            _install_package_from_lockfile(pkg, a1_v, cfg["allow_env_diff"])
+
+    cur_pkgs = get_installed_freeze()
 
     core_comparison = {}
     core_mismatches = []
@@ -301,23 +407,18 @@ def step1_env_and_unicore_build(cfg: dict) -> dict:
     rev = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=unicore_dir, text=True).strip()
     assert rev == cfg["unicore_sha"], f"Uni-Core SHA mismatch: expected {cfg['unicore_sha']}, got {rev}"
 
-    build_cmd = [sys.executable, "setup.py", "install", "--enable-cuda-ext"]
     build_env = os.environ.copy()
     build_env["DISABLE_CUDA_EXT"] = "0"
     build_env["TORCH_CUDA_ARCH_LIST"] = build_env.get("TORCH_CUDA_ARCH_LIST", "7.5;8.0;8.6;8.9;9.0")
 
+    build_cmd_recorded = "cached existing unicore build"
     if cfg["rebuild_unicore"] or not cfg["unicore_build_file"].exists():
-        print(f"[UNICORE] Building Uni-Core {rev} via `{' '.join(build_cmd)}` ...")
-        bproc = subprocess.run(
-            build_cmd,
-            cwd=unicore_dir,
-            env=build_env,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True,
+        build_cmd_recorded = _build_and_install_unicore(
+            unicore_dir,
+            build_env,
+            cfg["out_dir"] / "unicore_build.log",
+            cfg["allow_unicore_fallback"],
         )
-        (cfg["out_dir"] / "unicore_build.log").write_text(bproc.stdout, encoding="utf-8")
-        assert bproc.returncode == 0, f"Uni-Core build failed (exit {bproc.returncode}). See out/unicore_build.log"
 
     # Probe whether fused CUDA extensions loaded by importing the Uni-Core modules that load them
     # When a fused kernel is missing, Uni-Core prints "<name> is not installed corrected" to stdout.
@@ -349,8 +450,8 @@ def step1_env_and_unicore_build(cfg: dict) -> dict:
     unicore_record = {
         "unicore_repo": cfg["unicore_url"],
         "unicore_commit": rev,
-        "build_command": " ".join(build_cmd),
-        "disable_cuda_ext_env": "0",
+        "build_command": build_cmd_recorded,
+        "disable_cuda_ext_env": "0" if "(fallback" not in build_cmd_recorded else "1",
         "torch_cuda_arch_list": build_env["TORCH_CUDA_ARCH_LIST"],
         "nvcc_version": nvcc_version,
         "extensions_loaded": ext_status,
@@ -397,9 +498,26 @@ def step2_clone_and_patch_drughash(cfg: dict) -> dict:
 # STEP 3: VERIFY SOURCE DATA BEFORE SPENDING COMPUTE (RULE 4, CONTRACT RULE 7)
 # ==============================================================================
 def step3_check_source_data(cfg: dict) -> dict:
-    if cfg["data_archive"] and cfg["data_archive"].exists() and not (cfg["train_dir"] / "train.lmdb").exists():
-        print(f"[DATA] Extracting {cfg['data_archive']} into {cfg['drughash_dir']} ...")
-        subprocess.run(["tar", "-xf", str(cfg["data_archive"]), "-C", str(cfg["drughash_dir"])], check=True)
+    data_src = cfg["data_archive"]
+    if data_src is not None:
+        assert data_src.exists(), f"--data-archive path does not exist: {data_src}"
+        if data_src.is_dir():
+            for item in ("train_no_test_af", "mol_pre_no_h_220816.pt", "pocket_pre_220816.pt"):
+                src = data_src / item
+                dst = cfg["drughash_dir"] / item
+                if src.exists() and not dst.exists() and not dst.is_symlink():
+                    try:
+                        os.symlink(src, dst)
+                        print(f"[DATA] Linked {dst} -> {src}")
+                    except OSError:
+                        if src.is_dir():
+                            shutil.copytree(src, dst)
+                        else:
+                            shutil.copy2(src, dst)
+                        print(f"[DATA] Copied {src} -> {dst}")
+        elif not (cfg["train_dir"] / "train.lmdb").exists():
+            print(f"[DATA] Extracting {data_src} into {cfg['drughash_dir']} ...")
+            subprocess.run(["tar", "-xf", str(data_src), "-C", str(cfg["drughash_dir"])], check=True)
 
     required_files = [
         cfg["train_dir"] / "train.lmdb",
@@ -429,6 +547,30 @@ def step3_check_source_data(cfg: dict) -> dict:
     print(proc.stdout)
     assert proc.returncode == 0, f"--check-source failed:\n{proc.stdout}"
     return {"check_source_output": proc.stdout.strip()}
+
+
+def prepare_drughash_script(
+    dh_dir: Path,
+    batch_size_override: Optional[int],
+    log_interval_override: Optional[int] = None,
+) -> Tuple[str, Optional[Path]]:
+    """Return `(script_name, temp_path)` with optional dry-run overrides while keeping `drughash.sh` intact."""
+    if batch_size_override is None and log_interval_override is None:
+        return "drughash.sh", None
+    orig_sh = (dh_dir / "drughash.sh").read_text(encoding="utf-8")
+    mod_sh = orig_sh
+    if batch_size_override is not None:
+        assert "batch_size=48" in mod_sh and "batch_size_valid=48" in mod_sh, (
+            "Expected `batch_size=48` and `batch_size_valid=48` in drughash.sh before applying --batch-size-override"
+        )
+        mod_sh = mod_sh.replace("batch_size=48", f"batch_size={batch_size_override}").replace(
+            "batch_size_valid=48", f"batch_size_valid={batch_size_override}"
+        )
+    if log_interval_override is not None:
+        mod_sh = mod_sh.replace("--log-interval 100", f"--log-interval {log_interval_override}")
+    temp_path = dh_dir / "_drughash_tmp.sh"
+    temp_path.write_text(mod_sh, encoding="utf-8")
+    return temp_path.name, temp_path
 
 
 # ==============================================================================
@@ -465,15 +607,23 @@ def step4_a3_smoke_train(cfg: dict) -> dict:
     env["EPOCH"] = "1"
     env["MASTER_PORT"] = "10055"
 
+    script_to_run, temp_script_path = prepare_drughash_script(dh_dir, cfg["batch_size_override"])
+    effective_bsz = cfg["batch_size_override"] or 48
+    expected_min_updates = 10 if effective_bsz <= 48 else max(1, 480 // effective_bsz)
+
     t0 = time.monotonic()
-    proc = subprocess.run(
-        ["bash", "drughash.sh"],
-        cwd=dh_dir,
-        env=env,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        text=True,
-    )
+    try:
+        proc = subprocess.run(
+            ["bash", script_to_run],
+            cwd=dh_dir,
+            env=env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+        )
+    finally:
+        if temp_script_path and temp_script_path.exists():
+            temp_script_path.unlink()
     wall_sec = time.monotonic() - t0
     cfg["a3_out_dir"].mkdir(parents=True, exist_ok=True)
     log_path = cfg["a3_out_dir"] / "log.txt"
@@ -485,8 +635,8 @@ def step4_a3_smoke_train(cfg: dict) -> dict:
 
     # Verify num_updates > 0 (expect 10 updates for 480 records at batch_size=48)
     updates_found = [int(x) for x in re.findall(r"num_updates[=\s]+(\d+)", proc.stdout)]
-    assert updates_found and max(updates_found) >= 10, (
-        f"A3 smoke train did not complete 10 training updates (found num_updates={updates_found}).\n"
+    assert updates_found and max(updates_found) >= expected_min_updates, (
+        f"A3 smoke train did not complete {expected_min_updates} training updates (found num_updates={updates_found}).\n"
         f"Log tail:\n" + "\n".join(proc.stdout.splitlines()[-30:])
     )
 
@@ -523,7 +673,7 @@ def step4_a3_smoke_train(cfg: dict) -> dict:
             "checkpoint_rule_source": "assignments/06-drughash.md and drughash.sh (--best-checkpoint-metric valid_bedroc --maximize-best-checkpoint-metric)",
             "checkpoint_sha256": ckpt_sha,
             "epochs": 1,
-            "batch_size": 48,
+            "batch_size": effective_bsz,
             "update_freq": 1,
             "command_file": "code/run.sh",
             "wall_clock_hours": round(wall_sec / 3600.0, 4),
@@ -586,15 +736,12 @@ def step5_300_update_timing(cfg: dict) -> dict:
     env["EPOCH"] = "1"
     env["MASTER_PORT"] = "10056"
 
-    # Run the exact drughash.sh recipe; only if testing with <100 updates, lower --log-interval from 100 to 5
-    # in a temporary untracked copy so intermediate update lines are emitted before target_updates.
-    script_to_run = "drughash.sh"
-    temp_script_path = None
-    if target_updates < 100:
-        temp_script_path = dh_dir / "_drughash_timing_tmp.sh"
-        orig_sh = (dh_dir / "drughash.sh").read_text(encoding="utf-8")
-        temp_script_path.write_text(orig_sh.replace("--log-interval 100", "--log-interval 5"), encoding="utf-8")
-        script_to_run = "_drughash_timing_tmp.sh"
+    # Run drughash.sh verbatim unless timing_updates < 100 or --batch-size-override is set for a <24 GB dry-run
+    script_to_run, temp_script_path = prepare_drughash_script(
+        dh_dir,
+        cfg["batch_size_override"],
+        log_interval_override=5 if target_updates < 100 else None,
+    )
 
     timing_log = cfg["out_dir"] / "timing_300_updates.log"
     lines_collected = []
@@ -722,12 +869,20 @@ def main():
     parser.add_argument("--gpu", type=int, required=True, help="Pinned GPU index (Rule 2)")
     parser.add_argument("--work-dir", default="./work_06_drughash", help="Working directory for clones and outputs")
     parser.add_argument("--repo-root", default=None, help="Path to Intro2DS root")
-    parser.add_argument("--data-archive", default=None, help="Optional tarball with train_no_test_af and pretrained .pt")
+    parser.add_argument(
+        "--data-archive",
+        default=None,
+        help="Optional .tar/.tar.gz archive or existing directory containing train_no_test_af and pretrained .pt",
+    )
     parser.add_argument("--allow-env-diff", action="store_true", help="Do not abort if host core package versions differ from Colab A1 lockfile")
     parser.add_argument("--rebuild-unicore", action="store_true", help="Force rebuild of Uni-Core with --enable-cuda-ext")
+    parser.add_argument("--allow-unicore-fallback", action="store_true", help="Allow building Uni-Core without --enable-cuda-ext on <24GB dry-run if nvcc mismatches")
+    parser.add_argument("--batch-size-override", type=int, default=None, help="Optional batch size override for <24 GB dry-run testing only (default: keep 48)")
     parser.add_argument("--timing-updates", type=int, default=300, help="Number of updates for Step 5 timing (default: 300)")
     parser.add_argument("--min-vram-gib", type=float, default=22.0, help="Minimum GPU VRAM in GiB (default: 22.0 for >=24 GB GPU)")
     args = parser.parse_args()
+    if args.batch_size_override is not None and args.batch_size_override < 1:
+        parser.error("--batch-size-override must be >= 1")
 
     # Rule 2: Pin CUDA_VISIBLE_DEVICES before any torch import anywhere
     os.environ["CUDA_VISIBLE_DEVICES"] = str(args.gpu)

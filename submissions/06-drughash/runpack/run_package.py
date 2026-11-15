@@ -497,27 +497,79 @@ def step2_clone_and_patch_drughash(cfg: dict) -> dict:
 # ==============================================================================
 # STEP 3: VERIFY SOURCE DATA BEFORE SPENDING COMPUTE (RULE 4, CONTRACT RULE 7)
 # ==============================================================================
+def _link_or_copy_file(src: Path, dst: Path) -> None:
+    """Symlink (or copy) a single file `src -> dst` if `dst` is missing."""
+    if dst.is_symlink() and not dst.exists():
+        dst.unlink()
+    if dst.exists():
+        return
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        os.symlink(src, dst)
+        print(f"[DATA] Linked {dst} -> {src}")
+    except OSError:
+        shutil.copy2(src, dst)
+        print(f"[DATA] Copied {src} -> {dst}")
+
+
+def _extract_archive(archive_path: Path, target_dir: Path) -> None:
+    """Extract a `.zip` or `.tar*` archive into `target_dir`."""
+    print(f"[DATA] Extracting {archive_path} into {target_dir} ...")
+    if archive_path.name.lower().endswith(".zip"):
+        shutil.unpack_archive(str(archive_path), str(target_dir))
+    else:
+        subprocess.run(["tar", "-xf", str(archive_path), "-C", str(target_dir)], check=True)
+
+
+def _download_unimol_pretrain(dst: Path) -> None:
+    """Download an official Uni-Mol pretrained backbone if not present locally."""
+    urls = [
+        f"https://huggingface.co/dptech/Uni-Mol-Models/resolve/main/{dst.name}",
+        f"https://github.com/dptech-corp/Uni-Mol/releases/download/v0.1/{dst.name}",
+    ]
+    tmp_dst = dst.with_suffix(".pt.part")
+    for url in urls:
+        print(f"[DATA] Downloading {dst.name} from {url} ...")
+        proc = subprocess.run(["curl", "-L", "--fail", "-o", str(tmp_dst), url])
+        if proc.returncode == 0 and tmp_dst.exists() and tmp_dst.stat().st_size > 1_000_000:
+            tmp_dst.replace(dst)
+            return
+        if tmp_dst.exists():
+            tmp_dst.unlink()
+    raise AssertionError(f"Failed to download Uni-Mol pretrained weights `{dst.name}` from {urls}")
+
+
 def step3_check_source_data(cfg: dict) -> dict:
+    dh_dir = cfg["drughash_dir"]
     data_src = cfg["data_archive"]
     if data_src is not None:
         assert data_src.exists(), f"--data-archive path does not exist: {data_src}"
         if data_src.is_dir():
-            for item in ("train_no_test_af", "mol_pre_no_h_220816.pt", "pocket_pre_220816.pt"):
-                src = data_src / item
-                dst = cfg["drughash_dir"] / item
-                if src.exists() and not dst.exists() and not dst.is_symlink():
-                    try:
-                        os.symlink(src, dst)
-                        print(f"[DATA] Linked {dst} -> {src}")
-                    except OSError:
-                        if src.is_dir():
-                            shutil.copytree(src, dst)
-                        else:
-                            shutil.copy2(src, dst)
-                        print(f"[DATA] Copied {src} -> {dst}")
+            file_map = [
+                ("train_no_test_af/train.lmdb", [data_src / "train_no_test_af" / "train.lmdb", data_src / "train.lmdb"]),
+                ("train_no_test_af/valid.lmdb", [data_src / "train_no_test_af" / "valid.lmdb", data_src / "valid.lmdb"]),
+                ("mol_pre_no_h_220816.pt", [data_src / "mol_pre_no_h_220816.pt"]),
+                ("pocket_pre_220816.pt", [data_src / "pocket_pre_220816.pt"]),
+            ]
+            for rel_dst, candidates in file_map:
+                dst = dh_dir / rel_dst
+                if not dst.exists():
+                    for cand in candidates:
+                        if cand.is_file():
+                            _link_or_copy_file(cand, dst)
+                            break
+            if not (cfg["train_dir"] / "train.lmdb").exists():
+                for arc_name in ("train_no_test_af.zip", "train_no_test_af.tar.gz", "train_no_test_af.tgz", "train_no_test_af.tar"):
+                    arc = data_src / arc_name
+                    if arc.is_file():
+                        _extract_archive(arc, dh_dir)
+                        break
         elif not (cfg["train_dir"] / "train.lmdb").exists():
-            print(f"[DATA] Extracting {data_src} into {cfg['drughash_dir']} ...")
-            subprocess.run(["tar", "-xf", str(data_src), "-C", str(cfg["drughash_dir"])], check=True)
+            _extract_archive(data_src, dh_dir)
+
+    for pt_path in (cfg["mol_pretrain"], cfg["pkt_pretrain"]):
+        if not pt_path.exists():
+            _download_unimol_pretrain(pt_path)
 
     required_files = [
         cfg["train_dir"] / "train.lmdb",
@@ -872,7 +924,7 @@ def main():
     parser.add_argument(
         "--data-archive",
         default=None,
-        help="Optional .tar/.tar.gz archive or existing directory containing train_no_test_af and pretrained .pt",
+        help="Optional .zip/.tar/.tar.gz archive or existing directory containing train_no_test_af and/or pretrained .pt",
     )
     parser.add_argument("--allow-env-diff", action="store_true", help="Do not abort if host core package versions differ from Colab A1 lockfile")
     parser.add_argument("--rebuild-unicore", action="store_true", help="Force rebuild of Uni-Core with --enable-cuda-ext")

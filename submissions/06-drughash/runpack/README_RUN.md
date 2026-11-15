@@ -11,7 +11,7 @@ python run_package.py --gpu 0 --work-dir ./work_06_drughash
 - Replace `--gpu 0` with the integer index of the assigned quiet $\ge 24\text{ GB}$ GPU.
 - Optional flags:
   - `--repo-root ../..` (path to the `Intro2DS` checkout containing `tools/apply_variant.py`, `splits/`, and `submissions/06-drughash/`; automatically resolved when running inside `submissions/06-drughash/runpack/` or from a standalone bundle).
-  - `--data-archive /path/to/data_or_archive` (optional `.tar`/`.tar.gz` tarball OR existing directory containing DrugCLIP/DrugHash `train_no_test_af/` + pretrained weights `mol_pre_no_h_220816.pt` and `pocket_pre_220816.pt`; if a directory is passed, `step3` symlinks or copies those items into `<work-dir>/DrugHash`; if omitted, the script checks `<work-dir>/DrugHash` and lists any missing file).
+  - `--data-archive /path/to/data_or_archive` (optional `.zip`/`.tar`/`.tar.gz` archive OR existing directory containing DrugCLIP/DrugHash `train_no_test_af/` / `train_no_test_af.zip` + pretrained weights `mol_pre_no_h_220816.pt` and `pocket_pre_220816.pt`; if a directory is passed, `step3` links individual files or extracts `train_no_test_af.*` into `<work-dir>/DrugHash`; if omitted, the script checks `<work-dir>/DrugHash`).
   - `--allow-env-diff` (do not abort if the shared server's preinstalled core package versions differ from Colab's `cu130` `A1_env/requirements.txt`; missing required packages are still auto-installed from `A1_env/requirements.txt` before checking).
   - `--rebuild-unicore` (force a clean rebuild of `Uni-Core` with `--enable-cuda-ext`).
   - `--allow-unicore-fallback` (dry-run only: allow building `Uni-Core` without `--enable-cuda-ext` on `<24 GB` test machines if system `nvcc` mismatches `torch.version.cuda`; do **not** pass on the $\ge 24\text{ GB}$ production box).
@@ -52,10 +52,11 @@ Steps 1–5 write idempotent completion markers under `<work-dir>/out/markers/<s
    - **Stops if**: `git rev-parse HEAD` mismatches, `git apply` fails, or any file in `frozen.sha256` fails verification.
 
 4. **`step3_check_source_data` (Rule 4, Contract Rule 7)**:
-   - If `--data-archive` points to an existing directory, symlinks (or copies) `train_no_test_af`, `mol_pre_no_h_220816.pt`, and `pocket_pre_220816.pt` into `<work-dir>/DrugHash/`; if it points to a tarball, extracts it into `<work-dir>/DrugHash/`.
+   - If `--data-archive` points to an existing directory, symlinks (or copies) individual missing files (`train_no_test_af/train.lmdb`, `train_no_test_af/valid.lmdb`, `mol_pre_no_h_220816.pt`, `pocket_pre_220816.pt`), or extracts `train_no_test_af.zip`/`.tar.gz`/`.tgz`/`.tar` if present, into `<work-dir>/DrugHash/`. If `--data-archive` points to a `.zip`/`.tar*` file, extracts it into `<work-dir>/DrugHash/`.
+   - Automatically downloads `mol_pre_no_h_220816.pt` and `pocket_pre_220816.pt` from the official Uni-Mol release (Hugging Face / GitHub release) if still missing locally.
    - Verifies that `train_no_test_af/train.lmdb`, `train_no_test_af/valid.lmdb`, `train_no_test_af/dict_mol.txt`, `train_no_test_af/dict_pkt.txt`, `mol_pre_no_h_220816.pt`, and `pocket_pre_220816.pt` exist.
    - Runs `python tools/apply_variant.py --check-source splits/specs/drugclip_train_ligandish/drugclip_train_ligandish.json.gz train_no_test_af/train.lmdb`.
-   - **Stops if**: `--data-archive` path does not exist, `--check-source` fails (`66,164` records, digest `a6241dbbed25dacdc8952b4aa4d2b221f996420f4a218a1d29b90b50a0c09d08`), or any required file is missing.
+   - **Stops if**: `--data-archive` path does not exist, pretrained download fails, `--check-source` fails (`66,164` records, digest `a6241dbbed25dacdc8952b4aa4d2b221f996420f4a218a1d29b90b50a0c09d08`), or any required file is missing.
 
 5. **`step4_a3_smoke_train` (A3 Real Training Verification)**:
    - Builds the 480-record (`10` batches at `batch_size=48, update_freq=1`) smoke subset `train_smoke/train.lmdb` via `make_smoke_subset.py` and runs 1 epoch (`EPOCH=1`) of `bash drughash.sh` with `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True`.

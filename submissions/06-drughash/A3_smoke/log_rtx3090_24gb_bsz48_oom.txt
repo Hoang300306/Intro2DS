@@ -1,0 +1,679 @@
+/venv/main/lib/python3.12/site-packages/torch/distributed/launch.py:207: FutureWarning: The module torch.distributed.launch is deprecated
+and will be removed in future. Use torchrun.
+Note that --use-env is set by default in torchrun.
+If your script expects `--local-rank` argument to be set, please
+change it to read from `os.environ['LOCAL_RANK']` instead. See 
+https://pytorch.org/docs/stable/distributed.html#launch-utility for 
+further instructions
+
+  main()
+/venv/main/lib/python3.12/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+2026-12-16 16:23:56 | INFO | unicore.distributed.utils | distributed init (rank 0): env://
+[W1216 16:23:56.052768266 Utils.hpp:137] Warning: Environment variable NCCL_ASYNC_ERROR_HANDLING is deprecated; use TORCH_NCCL_ASYNC_ERROR_HANDLING instead (function operator())
+2026-12-16 16:23:56 | INFO | unicore.distributed.utils | initialized host 4e116ece0ba3 as rank 0
+2026-12-16 16:23:56 | INFO | unicore_cli.train | Namespace(no_progress_bar=False, log_interval=100, log_format='simple', tensorboard_logdir='tsb_smoke', wandb_project='', wandb_name='', seed=1, cpu=False, fp16=True, bf16=False, bf16_sr=False, allreduce_fp32_grad=False, fp16_no_flatten_grads=False, fp16_init_scale=4, fp16_scale_window=256, fp16_scale_tolerance=0.0, min_loss_scale=0.0001, threshold_loss_scale=None, user_dir='./unimol', empty_cache_freq=0, all_gather_list_size=2048000, suppress_crashes=False, profile=False, ema_decay=-1.0, validate_with_ema=False, loss='in_batch_softmax', optimizer='adam', lr_scheduler='polynomial_decay', task='drughash', num_workers=2, skip_invalid_size_inputs_valid_test=False, batch_size=48, required_batch_size_multiple=1, data_buffer_size=10, train_subset='train', valid_subset='valid', validate_interval=1, validate_interval_updates=0, validate_after_updates=0, fixed_validation_seed=None, disable_validation=False, batch_size_valid=48, max_valid_steps=None, curriculum=0, distributed_world_size=1, distributed_rank=0, distributed_backend='nccl', distributed_init_method='env://', distributed_port=-1, device_id=0, distributed_no_spawn=True, ddp_backend='c10d', bucket_cap_mb=25, fix_batches_to_gpus=False, find_unused_parameters=True, fast_stat_sync=False, broadcast_buffers=False, nprocs_per_node=1, arch='drughash', max_epoch=1, max_update=0, stop_time_hours=0, no_weight_decay_names='', clip_norm=1.0, per_sample_clip_norm=0, update_freq=[1], lr=[0.001], stop_min_lr=-1, save_dir='savedir_smoke', tmp_save_dir='tmp_smoke', restore_file='checkpoint_last.pt', finetune_from_model=None, load_from_ema=False, reset_dataloader=False, reset_lr_scheduler=False, reset_meters=False, reset_optimizer=False, optimizer_overrides='{}', save_interval=1, save_interval_updates=0, keep_interval_updates=-1, keep_last_epochs=5, keep_best_checkpoints=-1, no_save=False, no_epoch_checkpoints=False, no_last_checkpoints=False, no_save_optimizer_state=False, best_checkpoint_metric='valid_bedroc', maximize_best_checkpoint_metric=True, patience=2000, checkpoint_suffix='', recycling=1, data='train_smoke', finetune_mol_model='mol_pre_no_h_220816.pt', finetune_pocket_model='pocket_pre_220816.pt', dist_threshold=6.0, max_pocket_atoms=256, test_model=False, reg=False, adam_betas='(0.9, 0.999)', adam_eps=1e-08, weight_decay=0.0, force_anneal=None, warmup_updates=0, warmup_ratio=0.06, end_learning_rate=0.0, power=1.0, total_num_update=1000000, no_seed_provided=False, mol=Namespace(encoder_layers=15, encoder_embed_dim=512, encoder_ffn_embed_dim=2048, encoder_attention_heads=64, dropout=0.1, emb_dropout=0.1, attention_dropout=0.1, activation_dropout=0.0, pooler_dropout=0.0, max_seq_len=512, activation_fn='gelu', pooler_activation_fn='tanh', post_ln=False, masked_token_loss=-1.0, masked_coord_loss=-1.0, masked_dist_loss=-1.0, x_norm_loss=-1.0, delta_pair_repr_norm_loss=-1.0), pocket=Namespace(encoder_layers=15, encoder_embed_dim=512, encoder_ffn_embed_dim=2048, encoder_attention_heads=64, dropout=0.1, emb_dropout=0.1, attention_dropout=0.1, activation_dropout=0.0, pooler_dropout=0.0, max_seq_len=512, activation_fn='gelu', pooler_activation_fn='tanh', post_ln=False, masked_token_loss=-1.0, masked_coord_loss=-1.0, masked_dist_loss=-1.0, x_norm_loss=-1.0, delta_pair_repr_norm_loss=-1.0), encoder_layers=15, encoder_embed_dim=512, encoder_ffn_embed_dim=2048, encoder_attention_heads=64, dropout=0.1, emb_dropout=0.1, attention_dropout=0.1, activation_dropout=0.0, pooler_dropout=0.0, max_seq_len=512, activation_fn='gelu', pooler_activation_fn='tanh', post_ln=False, masked_token_loss=-1.0, masked_coord_loss=-1.0, masked_dist_loss=-1.0, x_norm_loss=-1.0, delta_pair_repr_norm_loss=-1.0)
+2026-12-16 16:23:56 | INFO | unimol.tasks.drughash | ligand dictionary: 30 types
+2026-12-16 16:23:56 | INFO | unimol.tasks.drughash | pocket dictionary: 9 types
+23567 0.1
+23567 0.1
+load pretrain model weight from... mol_pre_no_h_220816.pt
+load pretrain model weight from... pocket_pre_220816.pt
+2026-12-16 16:23:57 | INFO | unicore_cli.train | BindingAffinityModel(
+  (mol_model): UniMolModel(
+    (embed_tokens): Embedding(31, 512, padding_idx=0)
+    (encoder): TransformerEncoderWithPair(
+      (emb_layer_norm): LayerNorm(torch.Size([512]), eps=1e-05, elementwise_affine=True)
+      (final_layer_norm): LayerNorm(torch.Size([512]), eps=1e-05, elementwise_affine=True)
+      (layers): ModuleList(
+        (0-14): 15 x TransformerEncoderLayer(
+          (self_attn): SelfMultiheadAttention(
+            (in_proj): Linear(in_features=512, out_features=1536, bias=True)
+            (out_proj): Linear(in_features=512, out_features=512, bias=True)
+          )
+          (self_attn_layer_norm): LayerNorm(torch.Size([512]), eps=1e-05, elementwise_affine=True)
+          (fc1): Linear(in_features=512, out_features=2048, bias=True)
+          (fc2): Linear(in_features=2048, out_features=512, bias=True)
+          (final_layer_norm): LayerNorm(torch.Size([512]), eps=1e-05, elementwise_affine=True)
+        )
+      )
+    )
+    (gbf_proj): NonLinearHead(
+      (linear1): Linear(in_features=128, out_features=128, bias=True)
+      (linear2): Linear(in_features=128, out_features=64, bias=True)
+    )
+    (gbf): GaussianLayer(
+      (means): Embedding(1, 128)
+      (stds): Embedding(1, 128)
+      (mul): Embedding(961, 1)
+      (bias): Embedding(961, 1)
+    )
+    (classification_heads): ModuleDict()
+  )
+  (pocket_model): UniMolModel(
+    (embed_tokens): Embedding(10, 512, padding_idx=0)
+    (encoder): TransformerEncoderWithPair(
+      (emb_layer_norm): LayerNorm(torch.Size([512]), eps=1e-05, elementwise_affine=True)
+      (final_layer_norm): LayerNorm(torch.Size([512]), eps=1e-05, elementwise_affine=True)
+      (layers): ModuleList(
+        (0-14): 15 x TransformerEncoderLayer(
+          (self_attn): SelfMultiheadAttention(
+            (in_proj): Linear(in_features=512, out_features=1536, bias=True)
+            (out_proj): Linear(in_features=512, out_features=512, bias=True)
+          )
+          (self_attn_layer_norm): LayerNorm(torch.Size([512]), eps=1e-05, elementwise_affine=True)
+          (fc1): Linear(in_features=512, out_features=2048, bias=True)
+          (fc2): Linear(in_features=2048, out_features=512, bias=True)
+          (final_layer_norm): LayerNorm(torch.Size([512]), eps=1e-05, elementwise_affine=True)
+        )
+      )
+    )
+    (gbf_proj): NonLinearHead(
+      (linear1): Linear(in_features=128, out_features=128, bias=True)
+      (linear2): Linear(in_features=128, out_features=64, bias=True)
+    )
+    (gbf): GaussianLayer(
+      (means): Embedding(1, 128)
+      (stds): Embedding(1, 128)
+      (mul): Embedding(100, 1)
+      (bias): Embedding(100, 1)
+    )
+    (classification_heads): ModuleDict()
+  )
+  (cross_distance_project): NonLinearHead(
+    (linear1): Linear(in_features=1088, out_features=1088, bias=True)
+    (linear2): Linear(in_features=1088, out_features=1, bias=True)
+  )
+  (holo_distance_project): DistanceHead(
+    (dense): Linear(in_features=576, out_features=576, bias=True)
+    (layer_norm): LayerNorm((576,), eps=1e-05, elementwise_affine=True, bias=True)
+    (out_proj): Linear(in_features=576, out_features=1, bias=True)
+  )
+  (mol_project): NonLinearHead(
+    (linear1): Linear(in_features=512, out_features=512, bias=True)
+    (linear2): Linear(in_features=512, out_features=128, bias=True)
+  )
+  (pocket_project): NonLinearHead(
+    (linear1): Linear(in_features=512, out_features=512, bias=True)
+    (linear2): Linear(in_features=512, out_features=128, bias=True)
+  )
+  (fuse_project): NonLinearHead(
+    (linear1): Linear(in_features=256, out_features=256, bias=True)
+    (linear2): Linear(in_features=256, out_features=1, bias=True)
+  )
+  (classification_head): Sequential(
+    (0): Linear(in_features=1024, out_features=1024, bias=True)
+    (1): ReLU()
+    (2): Linear(in_features=1024, out_features=512, bias=True)
+    (3): ReLU()
+    (4): Linear(in_features=512, out_features=256, bias=True)
+    (5): ReLU()
+    (6): Linear(in_features=256, out_features=128, bias=True)
+    (7): ReLU()
+    (8): Linear(in_features=128, out_features=1, bias=True)
+  )
+)
+2026-12-16 16:23:57 | INFO | unicore_cli.train | task: DrugHash
+2026-12-16 16:23:57 | INFO | unicore_cli.train | model: BindingAffinityModel
+2026-12-16 16:23:57 | INFO | unicore_cli.train | loss: IBSLoss
+2026-12-16 16:23:57 | INFO | unicore_cli.train | num. model params: 98,630,223 (num. trained: 98,630,223)
+2026-12-16 16:23:57 | INFO | unicore.utils | ***********************CUDA enviroments for all 1 workers***********************
+2026-12-16 16:23:57 | INFO | unicore.utils | rank   0: capabilities =  8.6  ; total memory = 23.802 GB ; name = NVIDIA GeForce RTX 3090                 
+2026-12-16 16:23:57 | INFO | unicore.utils | ***********************CUDA enviroments for all 1 workers***********************
+2026-12-16 16:23:57 | INFO | unicore_cli.train | training on 1 devices (GPUs)
+2026-12-16 16:23:57 | INFO | unicore_cli.train | batch size per device = 48
+2026-12-16 16:23:57 | INFO | unicore.trainer | Preparing to load checkpoint savedir_smoke/checkpoint_last.pt
+2026-12-16 16:23:57 | INFO | unicore.trainer | loading train data for epoch 1
+2026-12-16 16:23:57 | INFO | unimol.data.resampling_dataset | ResamplingDataset.set_epoch: 1
+2026-12-16 16:23:57 | INFO | unicore.tasks.unicore_task | get EpochBatchIterator for epoch 1
+2026-12-16 16:23:57 | INFO | unimol.data.resampling_dataset | ResamplingDataset.set_epoch: 1
+2026-12-16 16:23:57 | INFO | unicore.trainer | No existing checkpoint found savedir_smoke/checkpoint_last.pt
+2026-12-16 16:23:58 | INFO | unicore.optim.adam | using FusedAdam
+2026-12-16 16:24:01 | INFO | unimol.data.resampling_dataset | ResamplingDataset.set_epoch: 1
+2026-12-16 16:24:01 | INFO | unicore.trainer | begin training epoch 1
+2026-12-16 16:24:01 | INFO | unicore_cli.train | Start iterating over samples
+[rank0]:[W1216 16:24:02.603651986 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 14942208, total: 25556877312).
+[rank0]:[W1216 16:24:02.627143984 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 14942208, total: 25556877312).
+[rank0]:[W1216 16:24:02.635169709 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 14942208, total: 25556877312).
+2026-12-16 16:24:02 | WARNING | unicore.trainer | OOM: Ran out of memory with exception: CUDA out of memory. Tried to allocate 410.00 MiB. GPU 0 has a total capacity of 23.80 GiB of which 314.25 MiB is free. Process 574841 has 23.49 GiB memory in use. Of the allocated memory 22.69 GiB is allocated by PyTorch, and 47.25 MiB is reserved by PyTorch but unallocated.
+2026-12-16 16:24:02 | WARNING | unicore.trainer | |===========================================================================|
+|                  PyTorch CUDA memory summary, device ID 0                 |
+|---------------------------------------------------------------------------|
+|            CUDA OOMs: 1            |        cudaMalloc retries: 2         |
+|===========================================================================|
+|        Metric         | Cur Usage  | Peak Usage | Tot Alloc  | Tot Freed  |
+|---------------------------------------------------------------------------|
+| Allocated memory      |  23236 MiB |  23236 MiB |  35283 MiB |  12046 MiB |
+|       from large pool |  23233 MiB |  23233 MiB |  35259 MiB |  12025 MiB |
+|       from small pool |      3 MiB |     18 MiB |     24 MiB |     21 MiB |
+|---------------------------------------------------------------------------|
+| Active memory         |  23236 MiB |  23236 MiB |  35283 MiB |  12046 MiB |
+|       from large pool |  23233 MiB |  23233 MiB |  35259 MiB |  12025 MiB |
+|       from small pool |      3 MiB |     18 MiB |     24 MiB |     21 MiB |
+|---------------------------------------------------------------------------|
+| Requested memory      |  23236 MiB |  23236 MiB |  35283 MiB |  12046 MiB |
+|       from large pool |  23233 MiB |  23233 MiB |  35259 MiB |  12025 MiB |
+|       from small pool |      3 MiB |     18 MiB |     24 MiB |     20 MiB |
+|---------------------------------------------------------------------------|
+| GPU reserved memory   |  23284 MiB |  23284 MiB |  23804 MiB | 532480 KiB |
+|       from large pool |  23280 MiB |  23280 MiB |  23780 MiB | 512000 KiB |
+|       from small pool |      4 MiB |     20 MiB |     24 MiB |  20480 KiB |
+|---------------------------------------------------------------------------|
+| Non-releasable memory |      0 B   |      0 B   |      0 B   |      0 B   |
+|       from large pool |      0 B   |      0 B   |      0 B   |      0 B   |
+|       from small pool |      0 B   |      0 B   |      0 B   |      0 B   |
+|---------------------------------------------------------------------------|
+| Allocations           |     513    |     513    |    1170    |     657    |
+|       from large pool |     389    |     389    |     696    |     307    |
+|       from small pool |     124    |     327    |     474    |     350    |
+|---------------------------------------------------------------------------|
+| Active allocs         |     513    |     513    |    1170    |     657    |
+|       from large pool |     389    |     389    |     696    |     307    |
+|       from small pool |     124    |     327    |     474    |     350    |
+|---------------------------------------------------------------------------|
+| GPU reserved segments |       0    |       0    |       0    |       0    |
+|       from large pool |       0    |       0    |       0    |       0    |
+|       from small pool |       0    |       0    |       0    |       0    |
+|---------------------------------------------------------------------------|
+| Non-releasable allocs |       0    |       0    |       0    |       0    |
+|       from large pool |       0    |       0    |       0    |       0    |
+|       from small pool |       0    |       0    |       0    |       0    |
+|---------------------------------------------------------------------------|
+| Oversize allocations  |       0    |       0    |       0    |       0    |
+|---------------------------------------------------------------------------|
+| Oversize GPU segments |       0    |       0    |       0    |       0    |
+|===========================================================================|
+
+2026-12-16 16:24:02 | WARNING | unicore.trainer | attempting to recover from OOM in forward/backward pass
+[rank0]:[W1216 16:24:02.690262840 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 10747904, total: 25556877312).
+[rank0]:[W1216 16:24:03.825702694 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 10747904, total: 25556877312).
+[rank0]:[W1216 16:24:03.846583793 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 10747904, total: 25556877312).
+[rank0]:[W1216 16:24:03.850253237 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 10747904, total: 25556877312).
+2026-12-16 16:24:03 | WARNING | unicore.trainer | OOM: Ran out of memory with exception: CUDA out of memory. Tried to allocate 410.00 MiB. GPU 0 has a total capacity of 23.80 GiB of which 130.25 MiB is free. Process 574841 has 23.67 GiB memory in use. Of the allocated memory 22.87 GiB is allocated by PyTorch, and 49.88 MiB is reserved by PyTorch but unallocated.
+2026-12-16 16:24:03 | WARNING | unicore.trainer | |===========================================================================|
+|                  PyTorch CUDA memory summary, device ID 0                 |
+|---------------------------------------------------------------------------|
+|            CUDA OOMs: 2            |        cudaMalloc retries: 5         |
+|===========================================================================|
+|        Metric         | Cur Usage  | Peak Usage | Tot Alloc  | Tot Freed  |
+|---------------------------------------------------------------------------|
+| Allocated memory      |  23418 MiB |  23418 MiB |  69261 MiB |  45842 MiB |
+|       from large pool |  23411 MiB |  23411 MiB |  69224 MiB |  45812 MiB |
+|       from small pool |      6 MiB |     18 MiB |     36 MiB |     30 MiB |
+|---------------------------------------------------------------------------|
+| Active memory         |  23418 MiB |  23418 MiB |  69261 MiB |  45842 MiB |
+|       from large pool |  23411 MiB |  23411 MiB |  69224 MiB |  45812 MiB |
+|       from small pool |      6 MiB |     18 MiB |     36 MiB |     30 MiB |
+|---------------------------------------------------------------------------|
+| Requested memory      |  23418 MiB |  23418 MiB |  69261 MiB |  45842 MiB |
+|       from large pool |  23411 MiB |  23411 MiB |  69224 MiB |  45812 MiB |
+|       from small pool |      6 MiB |     18 MiB |     36 MiB |     30 MiB |
+|---------------------------------------------------------------------------|
+| GPU reserved memory   |  23468 MiB |  23468 MiB |  24788 MiB |   1320 MiB |
+|       from large pool |  23460 MiB |  23460 MiB |  24760 MiB |   1300 MiB |
+|       from small pool |      8 MiB |     20 MiB |     28 MiB |     20 MiB |
+|---------------------------------------------------------------------------|
+| Non-releasable memory |      0 B   |      0 B   |      0 B   |      0 B   |
+|       from large pool |      0 B   |      0 B   |      0 B   |      0 B   |
+|       from small pool |      0 B   |      0 B   |      0 B   |      0 B   |
+|---------------------------------------------------------------------------|
+| Allocations           |     570    |     570    |    1994    |    1424    |
+|       from large pool |     429    |     429    |    1350    |     921    |
+|       from small pool |     141    |     327    |     644    |     503    |
+|---------------------------------------------------------------------------|
+| Active allocs         |     570    |     570    |    1994    |    1424    |
+|       from large pool |     429    |     429    |    1350    |     921    |
+|       from small pool |     141    |     327    |     644    |     503    |
+|---------------------------------------------------------------------------|
+| GPU reserved segments |       0    |       0    |       0    |       0    |
+|       from large pool |       0    |       0    |       0    |       0    |
+|       from small pool |       0    |       0    |       0    |       0    |
+|---------------------------------------------------------------------------|
+| Non-releasable allocs |       0    |       0    |       0    |       0    |
+|       from large pool |       0    |       0    |       0    |       0    |
+|       from small pool |       0    |       0    |       0    |       0    |
+|---------------------------------------------------------------------------|
+| Oversize allocations  |       0    |       0    |       0    |       0    |
+|---------------------------------------------------------------------------|
+| Oversize GPU segments |       0    |       0    |       0    |       0    |
+|===========================================================================|
+
+2026-12-16 16:24:03 | WARNING | unicore.trainer | attempting to recover from OOM in forward/backward pass
+[rank0]:[W1216 16:24:03.892373835 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 10747904, total: 25556877312).
+[rank0]:[W1216 16:24:03.014220407 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 14942208, total: 25556877312).
+2026-12-16 16:24:03 | WARNING | unicore.trainer | OOM: Ran out of memory with exception: CUDA out of memory. Tried to allocate 410.00 MiB. GPU 0 has a total capacity of 23.80 GiB of which 294.25 MiB is free. Process 574841 has 23.51 GiB memory in use. Of the allocated memory 22.69 GiB is allocated by PyTorch, and 67.25 MiB is reserved by PyTorch but unallocated.
+2026-12-16 16:24:03 | WARNING | unicore.trainer | |===========================================================================|
+|                  PyTorch CUDA memory summary, device ID 0                 |
+|---------------------------------------------------------------------------|
+|            CUDA OOMs: 3            |        cudaMalloc retries: 6         |
+|===========================================================================|
+|        Metric         | Cur Usage  | Peak Usage | Tot Alloc  | Tot Freed  |
+|---------------------------------------------------------------------------|
+| Allocated memory      |  23236 MiB |  23418 MiB | 103219 MiB |  79982 MiB |
+|       from large pool |  23233 MiB |  23411 MiB | 103177 MiB |  79944 MiB |
+|       from small pool |      3 MiB |     18 MiB |     41 MiB |     38 MiB |
+|---------------------------------------------------------------------------|
+| Active memory         |  23236 MiB |  23418 MiB | 103219 MiB |  79982 MiB |
+|       from large pool |  23233 MiB |  23411 MiB | 103177 MiB |  79944 MiB |
+|       from small pool |      3 MiB |     18 MiB |     41 MiB |     38 MiB |
+|---------------------------------------------------------------------------|
+| Requested memory      |  23236 MiB |  23418 MiB | 103219 MiB |  79982 MiB |
+|       from large pool |  23233 MiB |  23411 MiB | 103177 MiB |  79944 MiB |
+|       from small pool |      3 MiB |     18 MiB |     41 MiB |     38 MiB |
+|---------------------------------------------------------------------------|
+| GPU reserved memory   |  23304 MiB |  23468 MiB |  24788 MiB |   1484 MiB |
+|       from large pool |  23300 MiB |  23460 MiB |  24760 MiB |   1460 MiB |
+|       from small pool |      4 MiB |     20 MiB |     28 MiB |     24 MiB |
+|---------------------------------------------------------------------------|
+| Non-releasable memory |      0 B   |      0 B   |      0 B   |      0 B   |
+|       from large pool |      0 B   |      0 B   |      0 B   |      0 B   |
+|       from small pool |      0 B   |      0 B   |      0 B   |      0 B   |
+|---------------------------------------------------------------------------|
+| Allocations           |     513    |     570    |    2737    |    2224    |
+|       from large pool |     389    |     429    |    1949    |    1560    |
+|       from small pool |     124    |     327    |     788    |     664    |
+|---------------------------------------------------------------------------|
+| Active allocs         |     513    |     570    |    2737    |    2224    |
+|       from large pool |     389    |     429    |    1949    |    1560    |
+|       from small pool |     124    |     327    |     788    |     664    |
+|---------------------------------------------------------------------------|
+| GPU reserved segments |       0    |       0    |       0    |       0    |
+|       from large pool |       0    |       0    |       0    |       0    |
+|       from small pool |       0    |       0    |       0    |       0    |
+|---------------------------------------------------------------------------|
+| Non-releasable allocs |       0    |       0    |       0    |       0    |
+|       from large pool |       0    |       0    |       0    |       0    |
+|       from small pool |       0    |       0    |       0    |       0    |
+|---------------------------------------------------------------------------|
+| Oversize allocations  |       0    |       0    |       0    |       0    |
+|---------------------------------------------------------------------------|
+| Oversize GPU segments |       0    |       0    |       0    |       0    |
+|===========================================================================|
+
+2026-12-16 16:24:03 | WARNING | unicore.trainer | attempting to recover from OOM in forward/backward pass
+[rank0]:[W1216 16:24:03.237975997 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 14942208, total: 25556877312).
+[rank0]:[W1216 16:24:03.263478047 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 14942208, total: 25556877312).
+[rank0]:[W1216 16:24:03.270223178 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 14942208, total: 25556877312).
+2026-12-16 16:24:03 | WARNING | unicore.trainer | OOM: Ran out of memory with exception: CUDA out of memory. Tried to allocate 410.00 MiB. GPU 0 has a total capacity of 23.80 GiB of which 274.25 MiB is free. Process 574841 has 23.53 GiB memory in use. Of the allocated memory 22.69 GiB is allocated by PyTorch, and 87.25 MiB is reserved by PyTorch but unallocated.
+2026-12-16 16:24:03 | WARNING | unicore.trainer | |===========================================================================|
+|                  PyTorch CUDA memory summary, device ID 0                 |
+|---------------------------------------------------------------------------|
+|            CUDA OOMs: 4            |        cudaMalloc retries: 8         |
+|===========================================================================|
+|        Metric         | Cur Usage  | Peak Usage | Tot Alloc  | Tot Freed  |
+|---------------------------------------------------------------------------|
+| Allocated memory      |  23236 MiB |  23418 MiB | 137178 MiB | 113941 MiB |
+|       from large pool |  23233 MiB |  23411 MiB | 137130 MiB | 113897 MiB |
+|       from small pool |      3 MiB |     18 MiB |     47 MiB |     44 MiB |
+|---------------------------------------------------------------------------|
+| Active memory         |  23236 MiB |  23418 MiB | 137178 MiB | 113941 MiB |
+|       from large pool |  23233 MiB |  23411 MiB | 137130 MiB | 113897 MiB |
+|       from small pool |      3 MiB |     18 MiB |     47 MiB |     44 MiB |
+|---------------------------------------------------------------------------|
+| Requested memory      |  23236 MiB |  23418 MiB | 137178 MiB | 113941 MiB |
+|       from large pool |  23233 MiB |  23411 MiB | 137130 MiB | 113897 MiB |
+|       from small pool |      3 MiB |     18 MiB |     47 MiB |     44 MiB |
+|---------------------------------------------------------------------------|
+| GPU reserved memory   |  23324 MiB |  23468 MiB |  25208 MiB |   1884 MiB |
+|       from large pool |  23320 MiB |  23460 MiB |  25180 MiB |   1860 MiB |
+|       from small pool |      4 MiB |     20 MiB |     28 MiB |     24 MiB |
+|---------------------------------------------------------------------------|
+| Non-releasable memory |      0 B   |      0 B   |      0 B   |      0 B   |
+|       from large pool |      0 B   |      0 B   |      0 B   |      0 B   |
+|       from small pool |      0 B   |      0 B   |      0 B   |      0 B   |
+|---------------------------------------------------------------------------|
+| Allocations           |     513    |     570    |    3480    |    2967    |
+|       from large pool |     389    |     429    |    2548    |    2159    |
+|       from small pool |     124    |     327    |     932    |     808    |
+|---------------------------------------------------------------------------|
+| Active allocs         |     513    |     570    |    3480    |    2967    |
+|       from large pool |     389    |     429    |    2548    |    2159    |
+|       from small pool |     124    |     327    |     932    |     808    |
+|---------------------------------------------------------------------------|
+| GPU reserved segments |       0    |       0    |       0    |       0    |
+|       from large pool |       0    |       0    |       0    |       0    |
+|       from small pool |       0    |       0    |       0    |       0    |
+|---------------------------------------------------------------------------|
+| Non-releasable allocs |       0    |       0    |       0    |       0    |
+|       from large pool |       0    |       0    |       0    |       0    |
+|       from small pool |       0    |       0    |       0    |       0    |
+|---------------------------------------------------------------------------|
+| Oversize allocations  |       0    |       0    |       0    |       0    |
+|---------------------------------------------------------------------------|
+| Oversize GPU segments |       0    |       0    |       0    |       0    |
+|===========================================================================|
+
+2026-12-16 16:24:03 | WARNING | unicore.trainer | attempting to recover from OOM in forward/backward pass
+[rank0]:[W1216 16:24:03.316369828 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 14942208, total: 25556877312).
+[rank0]:[W1216 16:24:03.444620902 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 14942208, total: 25556877312).
+[rank0]:[W1216 16:24:03.444677272 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 14942208, total: 25556877312).
+2026-12-16 16:24:03 | WARNING | unicore.trainer | OOM: Ran out of memory with exception: CUDA out of memory. Tried to allocate 50.00 MiB. GPU 0 has a total capacity of 23.80 GiB of which 14.25 MiB is free. Process 574841 has 23.78 GiB memory in use. Of the allocated memory 22.97 GiB is allocated by PyTorch, and 64.93 MiB is reserved by PyTorch but unallocated.
+2026-12-16 16:24:03 | WARNING | unicore.trainer | |===========================================================================|
+|                  PyTorch CUDA memory summary, device ID 0                 |
+|---------------------------------------------------------------------------|
+|            CUDA OOMs: 5            |        cudaMalloc retries: 10        |
+|===========================================================================|
+|        Metric         | Cur Usage  | Peak Usage | Tot Alloc  | Tot Freed  |
+|---------------------------------------------------------------------------|
+| Allocated memory      |  23519 MiB |  23519 MiB | 171009 MiB | 147490 MiB |
+|       from large pool |  23515 MiB |  23515 MiB | 170957 MiB | 147441 MiB |
+|       from small pool |      3 MiB |     18 MiB |     52 MiB |     48 MiB |
+|---------------------------------------------------------------------------|
+| Active memory         |  23519 MiB |  23519 MiB | 171009 MiB | 147490 MiB |
+|       from large pool |  23515 MiB |  23515 MiB | 170957 MiB | 147441 MiB |
+|       from small pool |      3 MiB |     18 MiB |     52 MiB |     48 MiB |
+|---------------------------------------------------------------------------|
+| Requested memory      |  23519 MiB |  23519 MiB | 171009 MiB | 147490 MiB |
+|       from large pool |  23515 MiB |  23515 MiB | 170957 MiB | 147441 MiB |
+|       from small pool |      3 MiB |     18 MiB |     52 MiB |     48 MiB |
+|---------------------------------------------------------------------------|
+| GPU reserved memory   |  23584 MiB |  23584 MiB |  25788 MiB |   2204 MiB |
+|       from large pool |  23580 MiB |  23580 MiB |  25760 MiB |   2180 MiB |
+|       from small pool |      4 MiB |     20 MiB |     28 MiB |     24 MiB |
+|---------------------------------------------------------------------------|
+| Non-releasable memory |      0 B   |      0 B   |      0 B   |      0 B   |
+|       from large pool |      0 B   |      0 B   |      0 B   |      0 B   |
+|       from small pool |      0 B   |      0 B   |      0 B   |      0 B   |
+|---------------------------------------------------------------------------|
+| Allocations           |     541    |     570    |    4262    |    3721    |
+|       from large pool |     411    |     429    |    3180    |    2769    |
+|       from small pool |     130    |     327    |    1082    |     952    |
+|---------------------------------------------------------------------------|
+| Active allocs         |     541    |     570    |    4262    |    3721    |
+|       from large pool |     411    |     429    |    3180    |    2769    |
+|       from small pool |     130    |     327    |    1082    |     952    |
+|---------------------------------------------------------------------------|
+| GPU reserved segments |       0    |       0    |       0    |       0    |
+|       from large pool |       0    |       0    |       0    |       0    |
+|       from small pool |       0    |       0    |       0    |       0    |
+|---------------------------------------------------------------------------|
+| Non-releasable allocs |       0    |       0    |       0    |       0    |
+|       from large pool |       0    |       0    |       0    |       0    |
+|       from small pool |       0    |       0    |       0    |       0    |
+|---------------------------------------------------------------------------|
+| Oversize allocations  |       0    |       0    |       0    |       0    |
+|---------------------------------------------------------------------------|
+| Oversize GPU segments |       0    |       0    |       0    |       0    |
+|===========================================================================|
+
+2026-12-16 16:24:03 | WARNING | unicore.trainer | attempting to recover from OOM in forward/backward pass
+[rank0]:[W1216 16:24:03.486188162 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 14942208, total: 25556877312).
+[rank0]:[W1216 16:24:03.614090638 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 14942208, total: 25556877312).
+2026-12-16 16:24:03 | WARNING | unicore.trainer | OOM: Ran out of memory with exception: CUDA out of memory. Tried to allocate 410.00 MiB. GPU 0 has a total capacity of 23.80 GiB of which 274.25 MiB is free. Process 574841 has 23.53 GiB memory in use. Of the allocated memory 22.69 GiB is allocated by PyTorch, and 87.25 MiB is reserved by PyTorch but unallocated.
+2026-12-16 16:24:03 | WARNING | unicore.trainer | |===========================================================================|
+|                  PyTorch CUDA memory summary, device ID 0                 |
+|---------------------------------------------------------------------------|
+|            CUDA OOMs: 6            |        cudaMalloc retries: 11        |
+|===========================================================================|
+|        Metric         | Cur Usage  | Peak Usage | Tot Alloc  | Tot Freed  |
+|---------------------------------------------------------------------------|
+| Allocated memory      |  23236 MiB |  23519 MiB | 204968 MiB | 181731 MiB |
+|       from large pool |  23233 MiB |  23515 MiB | 204910 MiB | 181677 MiB |
+|       from small pool |      3 MiB |     18 MiB |     57 MiB |     54 MiB |
+|---------------------------------------------------------------------------|
+| Active memory         |  23236 MiB |  23519 MiB | 204968 MiB | 181731 MiB |
+|       from large pool |  23233 MiB |  23515 MiB | 204910 MiB | 181677 MiB |
+|       from small pool |      3 MiB |     18 MiB |     57 MiB |     54 MiB |
+|---------------------------------------------------------------------------|
+| Requested memory      |  23236 MiB |  23519 MiB | 204968 MiB | 181731 MiB |
+|       from large pool |  23233 MiB |  23515 MiB | 204910 MiB | 181677 MiB |
+|       from small pool |      3 MiB |     18 MiB |     57 MiB |     54 MiB |
+|---------------------------------------------------------------------------|
+| GPU reserved memory   |  23324 MiB |  23584 MiB |  25788 MiB |   2464 MiB |
+|       from large pool |  23320 MiB |  23580 MiB |  25760 MiB |   2440 MiB |
+|       from small pool |      4 MiB |     20 MiB |     28 MiB |     24 MiB |
+|---------------------------------------------------------------------------|
+| Non-releasable memory |      0 B   |      0 B   |      0 B   |      0 B   |
+|       from large pool |      0 B   |      0 B   |      0 B   |      0 B   |
+|       from small pool |      0 B   |      0 B   |      0 B   |      0 B   |
+|---------------------------------------------------------------------------|
+| Allocations           |     513    |     570    |    5005    |    4492    |
+|       from large pool |     389    |     429    |    3779    |    3390    |
+|       from small pool |     124    |     327    |    1226    |    1102    |
+|---------------------------------------------------------------------------|
+| Active allocs         |     513    |     570    |    5005    |    4492    |
+|       from large pool |     389    |     429    |    3779    |    3390    |
+|       from small pool |     124    |     327    |    1226    |    1102    |
+|---------------------------------------------------------------------------|
+| GPU reserved segments |       0    |       0    |       0    |       0    |
+|       from large pool |       0    |       0    |       0    |       0    |
+|       from small pool |       0    |       0    |       0    |       0    |
+|---------------------------------------------------------------------------|
+| Non-releasable allocs |       0    |       0    |       0    |       0    |
+|       from large pool |       0    |       0    |       0    |       0    |
+|       from small pool |       0    |       0    |       0    |       0    |
+|---------------------------------------------------------------------------|
+| Oversize allocations  |       0    |       0    |       0    |       0    |
+|---------------------------------------------------------------------------|
+| Oversize GPU segments |       0    |       0    |       0    |       0    |
+|===========================================================================|
+
+2026-12-16 16:24:03 | WARNING | unicore.trainer | attempting to recover from OOM in forward/backward pass
+[rank0]:[W1216 16:24:03.655283819 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 14942208, total: 25556877312).
+[rank0]:[W1216 16:24:03.775085811 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 14942208, total: 25556877312).
+2026-12-16 16:24:03 | WARNING | unicore.trainer | OOM: Ran out of memory with exception: CUDA out of memory. Tried to allocate 410.00 MiB. GPU 0 has a total capacity of 23.80 GiB of which 294.25 MiB is free. Process 574841 has 23.51 GiB memory in use. Of the allocated memory 22.69 GiB is allocated by PyTorch, and 67.25 MiB is reserved by PyTorch but unallocated.
+2026-12-16 16:24:03 | WARNING | unicore.trainer | |===========================================================================|
+|                  PyTorch CUDA memory summary, device ID 0                 |
+|---------------------------------------------------------------------------|
+|            CUDA OOMs: 7            |        cudaMalloc retries: 12        |
+|===========================================================================|
+|        Metric         | Cur Usage  | Peak Usage | Tot Alloc  | Tot Freed  |
+|---------------------------------------------------------------------------|
+| Allocated memory      |  23236 MiB |  23519 MiB | 238926 MiB | 215690 MiB |
+|       from large pool |  23233 MiB |  23515 MiB | 238863 MiB | 215630 MiB |
+|       from small pool |      3 MiB |     18 MiB |     63 MiB |     59 MiB |
+|---------------------------------------------------------------------------|
+| Active memory         |  23236 MiB |  23519 MiB | 238926 MiB | 215690 MiB |
+|       from large pool |  23233 MiB |  23515 MiB | 238863 MiB | 215630 MiB |
+|       from small pool |      3 MiB |     18 MiB |     63 MiB |     59 MiB |
+|---------------------------------------------------------------------------|
+| Requested memory      |  23236 MiB |  23519 MiB | 238926 MiB | 215690 MiB |
+|       from large pool |  23233 MiB |  23515 MiB | 238863 MiB | 215630 MiB |
+|       from small pool |      3 MiB |     18 MiB |     63 MiB |     59 MiB |
+|---------------------------------------------------------------------------|
+| GPU reserved memory   |  23304 MiB |  23584 MiB |  25788 MiB |   2484 MiB |
+|       from large pool |  23300 MiB |  23580 MiB |  25760 MiB |   2460 MiB |
+|       from small pool |      4 MiB |     20 MiB |     28 MiB |     24 MiB |
+|---------------------------------------------------------------------------|
+| Non-releasable memory |      0 B   |      0 B   |      0 B   |      0 B   |
+|       from large pool |      0 B   |      0 B   |      0 B   |      0 B   |
+|       from small pool |      0 B   |      0 B   |      0 B   |      0 B   |
+|---------------------------------------------------------------------------|
+| Allocations           |     513    |     570    |    5748    |    5235    |
+|       from large pool |     389    |     429    |    4378    |    3989    |
+|       from small pool |     124    |     327    |    1370    |    1246    |
+|---------------------------------------------------------------------------|
+| Active allocs         |     513    |     570    |    5748    |    5235    |
+|       from large pool |     389    |     429    |    4378    |    3989    |
+|       from small pool |     124    |     327    |    1370    |    1246    |
+|---------------------------------------------------------------------------|
+| GPU reserved segments |       0    |       0    |       0    |       0    |
+|       from large pool |       0    |       0    |       0    |       0    |
+|       from small pool |       0    |       0    |       0    |       0    |
+|---------------------------------------------------------------------------|
+| Non-releasable allocs |       0    |       0    |       0    |       0    |
+|       from large pool |       0    |       0    |       0    |       0    |
+|       from small pool |       0    |       0    |       0    |       0    |
+|---------------------------------------------------------------------------|
+| Oversize allocations  |       0    |       0    |       0    |       0    |
+|---------------------------------------------------------------------------|
+| Oversize GPU segments |       0    |       0    |       0    |       0    |
+|===========================================================================|
+
+2026-12-16 16:24:03 | WARNING | unicore.trainer | attempting to recover from OOM in forward/backward pass
+[rank0]:[W1216 16:24:04.815062120 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 14942208, total: 25556877312).
+[rank0]:[W1216 16:24:04.953473230 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 14942208, total: 25556877312).
+[rank0]:[W1216 16:24:04.961210791 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 14942208, total: 25556877312).
+2026-12-16 16:24:04 | WARNING | unicore.trainer | OOM: Ran out of memory with exception: CUDA out of memory. Tried to allocate 410.00 MiB. GPU 0 has a total capacity of 23.80 GiB of which 274.25 MiB is free. Process 574841 has 23.53 GiB memory in use. Of the allocated memory 22.69 GiB is allocated by PyTorch, and 87.25 MiB is reserved by PyTorch but unallocated.
+2026-12-16 16:24:04 | WARNING | unicore.trainer | |===========================================================================|
+|                  PyTorch CUDA memory summary, device ID 0                 |
+|---------------------------------------------------------------------------|
+|            CUDA OOMs: 8            |        cudaMalloc retries: 14        |
+|===========================================================================|
+|        Metric         | Cur Usage  | Peak Usage | Tot Alloc  | Tot Freed  |
+|---------------------------------------------------------------------------|
+| Allocated memory      |  23236 MiB |  23519 MiB | 272885 MiB | 249648 MiB |
+|       from large pool |  23233 MiB |  23515 MiB | 272817 MiB | 249583 MiB |
+|       from small pool |      3 MiB |     18 MiB |     68 MiB |     65 MiB |
+|---------------------------------------------------------------------------|
+| Active memory         |  23236 MiB |  23519 MiB | 272885 MiB | 249648 MiB |
+|       from large pool |  23233 MiB |  23515 MiB | 272817 MiB | 249583 MiB |
+|       from small pool |      3 MiB |     18 MiB |     68 MiB |     65 MiB |
+|---------------------------------------------------------------------------|
+| Requested memory      |  23236 MiB |  23519 MiB | 272885 MiB | 249648 MiB |
+|       from large pool |  23233 MiB |  23515 MiB | 272817 MiB | 249583 MiB |
+|       from small pool |      3 MiB |     18 MiB |     68 MiB |     65 MiB |
+|---------------------------------------------------------------------------|
+| GPU reserved memory   |  23324 MiB |  23584 MiB |  26208 MiB |   2884 MiB |
+|       from large pool |  23320 MiB |  23580 MiB |  26180 MiB |   2860 MiB |
+|       from small pool |      4 MiB |     20 MiB |     28 MiB |     24 MiB |
+|---------------------------------------------------------------------------|
+| Non-releasable memory |      0 B   |      0 B   |      0 B   |      0 B   |
+|       from large pool |      0 B   |      0 B   |      0 B   |      0 B   |
+|       from small pool |      0 B   |      0 B   |      0 B   |      0 B   |
+|---------------------------------------------------------------------------|
+| Allocations           |     513    |     570    |    6491    |    5978    |
+|       from large pool |     389    |     429    |    4977    |    4588    |
+|       from small pool |     124    |     327    |    1514    |    1390    |
+|---------------------------------------------------------------------------|
+| Active allocs         |     513    |     570    |    6491    |    5978    |
+|       from large pool |     389    |     429    |    4977    |    4588    |
+|       from small pool |     124    |     327    |    1514    |    1390    |
+|---------------------------------------------------------------------------|
+| GPU reserved segments |       0    |       0    |       0    |       0    |
+|       from large pool |       0    |       0    |       0    |       0    |
+|       from small pool |       0    |       0    |       0    |       0    |
+|---------------------------------------------------------------------------|
+| Non-releasable allocs |       0    |       0    |       0    |       0    |
+|       from large pool |       0    |       0    |       0    |       0    |
+|       from small pool |       0    |       0    |       0    |       0    |
+|---------------------------------------------------------------------------|
+| Oversize allocations  |       0    |       0    |       0    |       0    |
+|---------------------------------------------------------------------------|
+| Oversize GPU segments |       0    |       0    |       0    |       0    |
+|===========================================================================|
+
+2026-12-16 16:24:04 | WARNING | unicore.trainer | attempting to recover from OOM in forward/backward pass
+[rank0]:[W1216 16:24:04.005420272 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 14942208, total: 25556877312).
+[rank0]:[W1216 16:24:04.124111097 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 14942208, total: 25556877312).
+2026-12-16 16:24:04 | WARNING | unicore.trainer | OOM: Ran out of memory with exception: CUDA out of memory. Tried to allocate 410.00 MiB. GPU 0 has a total capacity of 23.80 GiB of which 274.25 MiB is free. Process 574841 has 23.53 GiB memory in use. Of the allocated memory 22.69 GiB is allocated by PyTorch, and 87.25 MiB is reserved by PyTorch but unallocated.
+2026-12-16 16:24:04 | WARNING | unicore.trainer | |===========================================================================|
+|                  PyTorch CUDA memory summary, device ID 0                 |
+|---------------------------------------------------------------------------|
+|            CUDA OOMs: 9            |        cudaMalloc retries: 15        |
+|===========================================================================|
+|        Metric         | Cur Usage  | Peak Usage | Tot Alloc  | Tot Freed  |
+|---------------------------------------------------------------------------|
+| Allocated memory      |  23236 MiB |  23519 MiB | 306844 MiB | 283607 MiB |
+|       from large pool |  23233 MiB |  23515 MiB | 306770 MiB | 283536 MiB |
+|       from small pool |      3 MiB |     18 MiB |     74 MiB |     70 MiB |
+|---------------------------------------------------------------------------|
+| Active memory         |  23236 MiB |  23519 MiB | 306844 MiB | 283607 MiB |
+|       from large pool |  23233 MiB |  23515 MiB | 306770 MiB | 283536 MiB |
+|       from small pool |      3 MiB |     18 MiB |     74 MiB |     70 MiB |
+|---------------------------------------------------------------------------|
+| Requested memory      |  23236 MiB |  23519 MiB | 306844 MiB | 283607 MiB |
+|       from large pool |  23233 MiB |  23515 MiB | 306770 MiB | 283536 MiB |
+|       from small pool |      3 MiB |     18 MiB |     74 MiB |     70 MiB |
+|---------------------------------------------------------------------------|
+| GPU reserved memory   |  23324 MiB |  23584 MiB |  26308 MiB |   2984 MiB |
+|       from large pool |  23320 MiB |  23580 MiB |  26280 MiB |   2960 MiB |
+|       from small pool |      4 MiB |     20 MiB |     28 MiB |     24 MiB |
+|---------------------------------------------------------------------------|
+| Non-releasable memory |      0 B   |      0 B   |      0 B   |      0 B   |
+|       from large pool |      0 B   |      0 B   |      0 B   |      0 B   |
+|       from small pool |      0 B   |      0 B   |      0 B   |      0 B   |
+|---------------------------------------------------------------------------|
+| Allocations           |     513    |     570    |    7234    |    6721    |
+|       from large pool |     389    |     429    |    5576    |    5187    |
+|       from small pool |     124    |     327    |    1658    |    1534    |
+|---------------------------------------------------------------------------|
+| Active allocs         |     513    |     570    |    7234    |    6721    |
+|       from large pool |     389    |     429    |    5576    |    5187    |
+|       from small pool |     124    |     327    |    1658    |    1534    |
+|---------------------------------------------------------------------------|
+| GPU reserved segments |       0    |       0    |       0    |       0    |
+|       from large pool |       0    |       0    |       0    |       0    |
+|       from small pool |       0    |       0    |       0    |       0    |
+|---------------------------------------------------------------------------|
+| Non-releasable allocs |       0    |       0    |       0    |       0    |
+|       from large pool |       0    |       0    |       0    |       0    |
+|       from small pool |       0    |       0    |       0    |       0    |
+|---------------------------------------------------------------------------|
+| Oversize allocations  |       0    |       0    |       0    |       0    |
+|---------------------------------------------------------------------------|
+| Oversize GPU segments |       0    |       0    |       0    |       0    |
+|===========================================================================|
+
+2026-12-16 16:24:04 | WARNING | unicore.trainer | attempting to recover from OOM in forward/backward pass
+[rank0]:[W1216 16:24:04.167397722 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 14942208, total: 25556877312).
+[rank0]:[W1216 16:24:04.288093500 CUDACachingAllocator.cpp:528] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 14942208, total: 25556877312).
+2026-12-16 16:24:04 | WARNING | unicore.trainer | OOM: Ran out of memory with exception: CUDA out of memory. Tried to allocate 410.00 MiB. GPU 0 has a total capacity of 23.80 GiB of which 274.25 MiB is free. Process 574841 has 23.53 GiB memory in use. Of the allocated memory 22.69 GiB is allocated by PyTorch, and 87.25 MiB is reserved by PyTorch but unallocated.
+2026-12-16 16:24:04 | WARNING | unicore.trainer | |===========================================================================|
+|                  PyTorch CUDA memory summary, device ID 0                 |
+|---------------------------------------------------------------------------|
+|            CUDA OOMs: 10           |        cudaMalloc retries: 16        |
+|===========================================================================|
+|        Metric         | Cur Usage  | Peak Usage | Tot Alloc  | Tot Freed  |
+|---------------------------------------------------------------------------|
+| Allocated memory      |  23236 MiB |  23519 MiB | 340802 MiB | 317566 MiB |
+|       from large pool |  23233 MiB |  23515 MiB | 340723 MiB | 317489 MiB |
+|       from small pool |      3 MiB |     18 MiB |     79 MiB |     76 MiB |
+|---------------------------------------------------------------------------|
+| Active memory         |  23236 MiB |  23519 MiB | 340802 MiB | 317566 MiB |
+|       from large pool |  23233 MiB |  23515 MiB | 340723 MiB | 317489 MiB |
+|       from small pool |      3 MiB |     18 MiB |     79 MiB |     76 MiB |
+|---------------------------------------------------------------------------|
+| Requested memory      |  23236 MiB |  23519 MiB | 340802 MiB | 317566 MiB |
+|       from large pool |  23233 MiB |  23515 MiB | 340723 MiB | 317489 MiB |
+|       from small pool |      3 MiB |     18 MiB |     79 MiB |     76 MiB |
+|---------------------------------------------------------------------------|
+| GPU reserved memory   |  23324 MiB |  23584 MiB |  26488 MiB |   3164 MiB |
+|       from large pool |  23320 MiB |  23580 MiB |  26460 MiB |   3140 MiB |
+|       from small pool |      4 MiB |     20 MiB |     28 MiB |     24 MiB |
+|---------------------------------------------------------------------------|
+| Non-releasable memory |      0 B   |      0 B   |      0 B   |      0 B   |
+|       from large pool |      0 B   |      0 B   |      0 B   |      0 B   |
+|       from small pool |      0 B   |      0 B   |      0 B   |      0 B   |
+|---------------------------------------------------------------------------|
+| Allocations           |     513    |     570    |    7977    |    7464    |
+|       from large pool |     389    |     429    |    6175    |    5786    |
+|       from small pool |     124    |     327    |    1802    |    1678    |
+|---------------------------------------------------------------------------|
+| Active allocs         |     513    |     570    |    7977    |    7464    |
+|       from large pool |     389    |     429    |    6175    |    5786    |
+|       from small pool |     124    |     327    |    1802    |    1678    |
+|---------------------------------------------------------------------------|
+| GPU reserved segments |       0    |       0    |       0    |       0    |
+|       from large pool |       0    |       0    |       0    |       0    |
+|       from small pool |       0    |       0    |       0    |       0    |
+|---------------------------------------------------------------------------|
+| Non-releasable allocs |       0    |       0    |       0    |       0    |
+|       from large pool |       0    |       0    |       0    |       0    |
+|       from small pool |       0    |       0    |       0    |       0    |
+|---------------------------------------------------------------------------|
+| Oversize allocations  |       0    |       0    |       0    |       0    |
+|---------------------------------------------------------------------------|
+| Oversize GPU segments |       0    |       0    |       0    |       0    |
+|===========================================================================|
+
+2026-12-16 16:24:04 | WARNING | unicore.trainer | attempting to recover from OOM in forward/backward pass
+2026-12-16 16:24:04 | INFO | unicore_cli.train | begin validation on "valid" subset
+2026-12-16 16:24:04 | INFO | unicore.tasks.unicore_task | get EpochBatchIterator for epoch 1
+2026-12-16 16:24:06 | INFO | valid | epoch 001 | valid on 'valid' subset | scale 13.992 | loss 5.914 | valid_acc 0.019 | valid_neg_loss -5.914 | valid_auc 0.504 | valid_bedroc 0.026 | valid_top3_acc 0.062 | bsz 263 | num_updates 0
+2026-12-16 16:24:06 | INFO | unicore.checkpoint_utils | Preparing to save checkpoint for epoch 1 @ 0 updates
+2026-12-16 16:24:06 | INFO | unicore.trainer | Saving checkpoint to tmp_smoke/checkpoint1.pt
+2026-12-16 16:24:06 | INFO | unicore.trainer | Finished saving checkpoint to tmp_smoke/checkpoint1.pt
+2026-12-16 16:24:06 | INFO | unicore.checkpoint_utils | Saved checkpoint tmp_smoke/checkpoint1.pt (epoch 1 @ 0 updates, score 0.026) (writing took 0.4068885918240994 seconds)
+2026-12-16 16:24:06 | INFO | unicore_cli.train | end of epoch 1 (average epoch stats below)
+2026-12-16 16:24:06 | INFO | unicore.checkpoint_utils | copy tmp_smoke/checkpoint1.pt to savedir_smoke/checkpoint1.pt
+2026-12-16 16:24:06 | INFO | train | epoch 001 | lr 0.001 | train_wall 2.26 | wall 9
+2026-12-16 16:24:06 | INFO | unicore.tasks.unicore_task | get EpochBatchIterator for epoch 2
+2026-12-16 16:24:06 | INFO | unimol.data.resampling_dataset | ResamplingDataset.set_epoch: 2
+2026-12-16 16:24:06 | INFO | unicore.checkpoint_utils | copy tmp_smoke/checkpoint1.pt to savedir_smoke/checkpoint_best.pt
+2026-12-16 16:24:06 | INFO | unicore.checkpoint_utils | copy tmp_smoke/checkpoint1.pt to savedir_smoke/checkpoint_last.pt
+2026-12-16 16:24:06 | INFO | unicore.checkpoint_utils | removing temp file tmp_smoke/checkpoint1.pt ...
+2026-12-16 16:24:06 | INFO | unicore.checkpoint_utils | finished async ckp saving.
+2026-12-16 16:24:06 | INFO | unicore_cli.train | done training in 5.1 seconds
+/venv/main/lib/python3.12/site-packages/torch/distributed/c10d_logger.py:83: UserWarning: barrier(): using the device under current context. You can specify `device_id` in `init_process_group` to mute this warning.
+  return func(*args, **kwargs)

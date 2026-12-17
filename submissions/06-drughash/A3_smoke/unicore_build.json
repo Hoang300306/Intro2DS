@@ -1,0 +1,18 @@
+{
+  "unicore_repo": "https://github.com/dptech-corp/Uni-Core.git",
+  "unicore_commit": "ace6fae1c8479a9751f2bb1e1d6e4047427bc134",
+  "build_command": "/venv/main/bin/python setup.py bdist_wheel --enable-cuda-ext && /venv/main/bin/python -m pip install --no-build-isolation --no-deps --force-reinstall /workspace/work_06_drughash/Uni-Core/dist/unicore-0.0.1-cp312-cp312-linux_x86_64.whl",
+  "disable_cuda_ext_env": "0",
+  "torch_cuda_arch_list": "7.5;8.0;8.6;8.9;9.0",
+  "nvcc_version": "nvcc: NVIDIA (R) Cuda compiler driver\nCopyright (c) 2005-2024 NVIDIA Corporation\nBuilt on Tue_Oct_29_23:50:19_PDT_2024\nCuda compilation tools, release 12.6, V12.6.85\nBuild cuda_12.6.r12.6/compiler.35059454_0",
+  "extensions_loaded": {
+    "fused_multi_tensor": true,
+    "fused_rounding": true,
+    "fused_layer_norm": true,
+    "fused_rms_norm": true,
+    "fused_softmax": true
+  },
+  "all_fused_extensions_loaded": true,
+  "import_stdout": "UNICORE_IMPORT_OK",
+  "note": "Exact same Uni-Core build must be used for A3, Checkpoint B, and both Checkpoint C arms."
+}

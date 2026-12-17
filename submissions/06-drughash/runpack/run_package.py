@@ -194,7 +194,17 @@ def step0_preflight_and_gpu_pin(cfg: dict) -> dict:
     assert m, "no CUDA version in the nvidia-smi header:\n" + smi_out
     cuda_driver_ver = f"{m.group(1)}.{m.group(2)}"
 
-    import torch
+    # Rule 2: torch must never be imported at module scope — CUDA_VISIBLE_DEVICES is pinned in main()
+    # before this function runs, so the import is deliberately deferred to here. The type-ignore keeps
+    # static analysis quiet on dev boxes that have no torch installed (the GPU box gets torch from
+    # A1_env/requirements.txt).
+    try:
+        import torch  # type: ignore
+    except ImportError as exc:
+        raise AssertionError(
+            f"`torch` is not importable in {sys.executable} ({exc}). Install the pinned GPU environment from "
+            f"{cfg['a1_lockfile']} before running this package; step0 runs before step1's lockfile install."
+        ) from exc
     vis_count = torch.cuda.device_count()
     assert vis_count == 1, (
         f"Rule 2 violation: expected exactly 1 visible GPU with CUDA_VISIBLE_DEVICES={cfg['gpu_index']}, "
@@ -232,6 +242,8 @@ INSTALL_PACKAGES = [
     "tensorboard",
     "ml-collections",
     "tensorboardx",
+    "tokenizers",
+    "wandb",
     "wheel",
     "ninja",
 ]
@@ -650,6 +662,7 @@ def step4_a3_smoke_train(cfg: dict) -> dict:
             shutil.rmtree(d)
 
     env = os.environ.copy()
+    env["PATH"] = f"{Path(sys.executable).parent}{os.pathsep}{env.get('PATH', '')}"
     env["CUDA_VISIBLE_DEVICES"] = cfg["gpu_index"]
     env["PYTORCH_CUDA_ALLOC_CONF"] = "expandable_segments:True"
     env["DATA_PATH"] = "train_smoke"
@@ -703,15 +716,34 @@ def step4_a3_smoke_train(cfg: dict) -> dict:
     ckpt_last = save_dir / "checkpoint_last.pt"
     assert ckpt_best.exists() and ckpt_last.exists(), f"Missing checkpoint_best.pt or checkpoint_last.pt in {save_dir}"
 
-    from unicore import checkpoint_utils
+    # Uni-Core is built from source in step1, so it is absent on the box running static checks.
+    import torch  # type: ignore  # Deferred import after GPU pinning
+    from unicore import checkpoint_utils  # type: ignore
+
     state = checkpoint_utils.load_checkpoint_to_cpu(str(ckpt_best))
     assert "model" in state, "checkpoint_best.pt missing 'model' key on reload"
     ckpt_sha = hashlib.sha256(ckpt_best.read_bytes()).hexdigest()
+
+    props = torch.cuda.get_device_properties(0)
+    vram_mib = int(props.total_memory // (1024 * 1024))
+    m_cuda = re.search(r"CUDA (?:UMD )?Version:\s*(\d+\.\d+)", get_nvidia_smi(cfg["gpu_index"]))
+    cuda_ver = str(torch.version.cuda or (m_cuda.group(1) if m_cuda else "unknown"))
 
     a3_summary = {
         "model": "DrugHash",
         "assignee_id": "06-drughash",
         "stage": "A3_smoke",
+        "environment": {
+            "python": sys.version.split()[0],
+            "torch": str(torch.__version__),
+            "cuda": cuda_ver,
+            "gpu": f"{props.name}, {vram_mib} MiB",
+            "lockfile": "A1_env/requirements.txt",
+            "notes": (
+                f"1-epoch A3 smoke train on 480-record subset + valid.lmdb (263 records) "
+                f"at batch_size={effective_bsz}, update_freq=1; num_updates={max(updates_found)}, oom_count={oom_count}."
+            ),
+        },
         "code": {
             "upstream_url": "https://github.com/nwod-edispu/DrugHash",
             "upstream_commit": cfg["drughash_sha"],
@@ -779,6 +811,7 @@ def step5_300_update_timing(cfg: dict) -> dict:
             shutil.rmtree(d)
 
     env = os.environ.copy()
+    env["PATH"] = f"{Path(sys.executable).parent}{os.pathsep}{env.get('PATH', '')}"
     env["CUDA_VISIBLE_DEVICES"] = cfg["gpu_index"]
     env["PYTORCH_CUDA_ALLOC_CONF"] = "expandable_segments:True"
     env["DATA_PATH"] = "train_no_test_af"
@@ -879,17 +912,20 @@ def step5_300_update_timing(cfg: dict) -> dict:
     s_per_step_overall = r_last["host_wall_sec"] / float(max_u)
 
     # Arithmetic cost calculation for B and C (200 epochs)
-    # B: 66,164 records -> 1,379 steps/epoch * 200 epochs = 275,800 steps
-    # C: 58,857 records -> 1,227 steps/epoch * 200 epochs = 245,400 steps per variant (2 variants)
+    # At bsz=48: B (66,164) -> 1,379 steps/epoch * 200 = 275,800 steps; C (58,857) -> 1,227 * 200 = 245,400 steps
+    effective_bsz = cfg["batch_size_override"] or 48
+    steps_b = math.ceil(66164 / effective_bsz) * 200
+    steps_c = math.ceil(58857 / effective_bsz) * 200
     val_sec_per_epoch = 5.0
     ckpt_sec_per_epoch = 1.5
     eval_gpu_hours = 1.30
 
-    b_train_hours = (275800 * s_per_step_steady + 200 * (val_sec_per_epoch + ckpt_sec_per_epoch)) / 3600.0
-    c_single_train_hours = (245400 * s_per_step_steady + 200 * (val_sec_per_epoch + ckpt_sec_per_epoch)) / 3600.0
+    b_train_hours = (steps_b * s_per_step_steady + 200 * (val_sec_per_epoch + ckpt_sec_per_epoch)) / 3600.0
+    c_single_train_hours = (steps_c * s_per_step_steady + 200 * (val_sec_per_epoch + ckpt_sec_per_epoch)) / 3600.0
 
     report = {
         "gpu_index": cfg["gpu_index"],
+        "batch_size": effective_bsz,
         "updates_completed": max_u,
         "steady_state_window_updates": [r_first["num_updates"], r_last["num_updates"]],
         "total_process_wall_seconds": round(total_wall, 3),

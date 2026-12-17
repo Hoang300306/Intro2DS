@@ -3,12 +3,12 @@
   "assignee_id": "06-drughash",
   "stage": "A3_smoke",
   "environment": {
-    "python": "3.13.16",
-    "torch": "2.11.0+cu130",
-    "cuda": "13.0",
-    "gpu": "Tesla T4, 15360 MiB (Google Colab)",
+    "python": "3.12",
+    "torch": "2.14.1+cu126",
+    "cuda": "12.6",
+    "gpu": "NVIDIA RTX A6000, 49140 MiB (47.40 GiB usable)",
     "lockfile": "A1_env/requirements.txt",
-    "notes": "1-epoch smoke train on 480-record subset of train.lmdb plus full valid.lmdb (263 records) on Tesla T4, run both without expandable_segments (Run 1 in log.txt, checkpoint_best.pt sha256: 4a3d18ffff7671a9dcb6622ba52277310af99dabaf1fd394a8176295edc885a1, ~38 s) and with PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True (Run 2 in log.txt and log_expandable_segments.txt, checkpoint_best.pt sha256: 411a9d3cc574c616c1557c5b0bb9959bc291de774af0952dce55023dc59c2386, ~38 s). Both runs achieved 0 training updates (num_updates = 0) on T4 due to CUDA OOM at batch_size=48; real training step verification awaits the >= 24 GB GPU slot after 15 November."
+    "notes": "1-epoch A3 smoke train on 480-record subset (train_smoke/train.lmdb) + valid.lmdb (263 records) on a quiet NVIDIA RTX A6000 (47.40 GiB) running verbatim drughash.sh (batch_size=48, update_freq=1, seed=1) with Uni-Core commit ace6fae1c8479a9751f2bb1e1d6e4047427bc134 built with --enable-cuda-ext (nvcc 12.6, all 5/5 fused CUDA extensions loaded, using FusedAdam). Completed 10/10 optimizer updates with 0 OOMs in 11.4 s train wall (28.4 s process wall, 0.0079 h), finite loss (train=5.744, valid=5.805, valid_auc=0.524, valid_bedroc=0.027), and verified checkpoint_best.pt save/reload (sha256: 55917b31d07ee740d5a73f074b50b3029346d4f9a17cadcfb75dfd3102a53dfb). Isolated 300-update timing on full train_no_test_af (66,164 records) measured 0.52582 s/step steady-state (updates 100->300, peak VRAM ~33.0 GiB), projecting 41.94 GPU-hours for Checkpoint B and 116.95 GPU-hours total for B + C1 + C2. Earlier OOM logs on Tesla T4 (14.56 GiB) and RTX 3090 (23.80 GiB) are preserved in log_t4_oom.txt, log_expandable_segments.txt, and log_rtx3090_24gb_bsz48_oom.txt."
   },
   "code": {
     "upstream_url": "https://github.com/nwod-edispu/DrugHash",
@@ -21,16 +21,17 @@
     "seed": 1,
     "checkpoint_rule": "best",
     "checkpoint_rule_source": "assignments/06-drughash.md and drughash.sh (--best-checkpoint-metric valid_bedroc --maximize-best-checkpoint-metric)",
-    "checkpoint_sha256": "4a3d18ffff7671a9dcb6622ba52277310af99dabaf1fd394a8176295edc885a1",
+    "checkpoint_sha256": "55917b31d07ee740d5a73f074b50b3029346d4f9a17cadcfb75dfd3102a53dfb",
     "epochs": 1,
     "batch_size": 48,
     "update_freq": 1,
     "command_file": "code/run.sh",
-    "wall_clock_hours": 0.011,
-    "gpu_hours": 0.011
+    "wall_clock_hours": 0.0079,
+    "gpu_hours": 0.0079
   },
   "results": [],
   "problems": [
-    "0 training updates (num_updates = 0) on Tesla T4 (14.56 GiB), awaiting >= 24 GB GPU after 15 November: at upstream batch_size=48, update_freq=1, max_pocket_atoms=256 (with effective recycling=1, as drughash.sh defines shell variable recycling=3 at line 31 but never passes --recycling to unicore-train), all 10/10 training batches hit CUDA OOM both without expandable_segments (442.41-810.87 MiB reserved-unallocated fragmentation) and with PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True (56.76-116.76 MiB reserved-unallocated, reaching 13.56-13.74 GiB allocated and failing on a 410.00 MiB allocation with 131.81-369.81 MiB free). unicore.trainer caught the OOM on all 10 batches and completed validation on valid.lmdb (bsz=263, valid_bedroc=0.026 in 5.0 s) plus checkpoint save/reload, so the backward/optimizer step is not yet verified on T4 and is packaged in submissions/06-drughash/runpack/ for the >= 24 GB machine"
+    "Empirical peak VRAM at upstream batch_size=48, update_freq=1, max_pocket_atoms=256 is ~33.0 GiB (gb_free=14.4 GiB on 47.40 GiB RTX A6000), so single-GPU training hit 10/10 CUDA OOM on both Tesla T4 (14.56 GiB, log_t4_oom.txt / log_expandable_segments.txt) and RTX 3090 (23.80 GiB, allocating 22.97 GiB before failing on a 410 MiB allocation, log_rtx3090_24gb_bsz48_oom.txt); single-GPU B/C requires >=40 GB VRAM (e.g., A6000 48 GB or A100 40/80 GB) or 2x24 GB DDP (batch_size=24 per GPU, verified at ~18.1 GiB peak VRAM on RTX 3090)",
+    "A3 smoke and 300-update timing ran on a CUDA 12.6 container (Python 3.12, PyTorch 2.14.1+cu126, numpy 2.5.5, --allow-env-diff) because Colab's CUDA 13.0 nvcc drops compute_60 required by Uni-Core setup.py --enable-cuda-ext; scipy, scikit-learn, rdkit, lmdb, tokenizers (0.23.3), and wandb (0.28.1) matched A1_env/requirements.txt"
   ]
 }

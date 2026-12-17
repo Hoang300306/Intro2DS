@@ -1,0 +1,43 @@
+{
+  "gpu_index": "0",
+  "updates_completed": 300,
+  "steady_state_window_updates": [
+    100,
+    300
+  ],
+  "total_process_wall_seconds": 171.163,
+  "s_per_step_steady_state_host_wall": 0.52582,
+  "s_per_step_steady_state_unicore_wall": 0.525,
+  "s_per_step_steady_state_train_wall": 0.5172,
+  "s_per_step_overall_including_warmup": 0.57054,
+  "steady_state_ups": 1.9018,
+  "projected_gpu_hours": {
+    "B_released_200_epochs_train": 40.64,
+    "B_released_eval": 1.3,
+    "B_total_gpu_hours": 41.94,
+    "C_per_variant_200_epochs_train": 36.2,
+    "C_per_variant_eval": 1.3,
+    "C_both_variants_total_gpu_hours": 75.01,
+    "B_plus_C_grand_total_gpu_hours": 116.95
+  },
+  "interval_logs": [
+    {
+      "num_updates": 100,
+      "train_wall": 54.42,
+      "unicore_wall": 58.0,
+      "host_wall_sec": 65.9971
+    },
+    {
+      "num_updates": 200,
+      "train_wall": 51.43,
+      "unicore_wall": 110.0,
+      "host_wall_sec": 118.2989
+    },
+    {
+      "num_updates": 300,
+      "train_wall": 52.01,
+      "unicore_wall": 163.0,
+      "host_wall_sec": 171.1612
+    }
+  ]
+}
